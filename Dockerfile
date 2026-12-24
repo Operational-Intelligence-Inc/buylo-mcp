@@ -11,8 +11,12 @@ RUN useradd --create-home --uid 10001 appuser
 COPY --from=builder /app/.venv /app/.venv
 COPY src src
 COPY migrations migrations
+COPY fixtures fixtures
+COPY config config
 COPY docs docs
 COPY README.md TECH_DESIGN.md ./
+COPY start.sh start.sh
+RUN chmod +x start.sh
 USER appuser
 EXPOSE 8000
-CMD ["python", "-m", "savings.cli", "serve"]
+CMD ["./start.sh"]

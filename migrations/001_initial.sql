@@ -66,12 +66,20 @@ CREATE INDEX coupon_sources_idx ON coupon USING gin(source_ids);
 
 DO $$
 BEGIN
-    IF NOT EXISTS (SELECT FROM pg_roles WHERE rolname = 'savings_reader') THEN
+    IF NOT EXISTS (SELECT FROM pg_roles WHERE rolname = 'savings_reader')
+       AND EXISTS (SELECT FROM pg_roles WHERE rolname = current_user AND rolcreaterole) THEN
         CREATE ROLE savings_reader LOGIN PASSWORD 'savings_reader';
     END IF;
 END
 $$;
 
-GRANT CONNECT ON DATABASE savings TO savings_reader;
-GRANT USAGE ON SCHEMA public TO savings_reader;
-GRANT SELECT ON dataset_snapshot, active_dataset, merchant, merchant_alias, coupon TO savings_reader;
+DO $$
+BEGIN
+    IF EXISTS (SELECT FROM pg_roles WHERE rolname = 'savings_reader') THEN
+        EXECUTE format('GRANT CONNECT ON DATABASE %I TO savings_reader', current_database());
+        GRANT USAGE ON SCHEMA public TO savings_reader;
+        GRANT SELECT ON dataset_snapshot, active_dataset, merchant, merchant_alias, coupon
+          TO savings_reader;
+    END IF;
+END
+$$;
