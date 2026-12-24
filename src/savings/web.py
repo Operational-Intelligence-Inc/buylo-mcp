@@ -1,0 +1,103 @@
+from __future__ import annotations
+
+from contextlib import asynccontextmanager
+from datetime import date
+from typing import Any
+
+from starlette.applications import Starlette
+from starlette.responses import JSONResponse, PlainTextResponse
+from starlette.routing import BaseRoute, Mount, Route
+
+from .config import Settings
+from .db import connect
+from .domain import FindCouponsInput
+from .mcp_server import build_mcp
+from .policy import load_policies
+from .repository import PostgresRepository
+from .service import find_coupons
+
+
+def create_app(settings: Settings) -> Starlette:
+    mcp = build_mcp(settings)
+    mcp_app = mcp.streamable_http_app(
+        streamable_http_path="/mcp",
+        stateless_http=True,
+        max_request_body_size=16 * 1024,
+        host=settings.mcp_host,
+    )
+
+    @asynccontextmanager
+    async def lifespan(app: Starlette) -> Any:
+        del app
+        async with mcp.session_manager.run():
+            yield
+
+    async def healthz(_: Any) -> PlainTextResponse:
+        return PlainTextResponse("ok\n")
+
+    async def readyz(_: Any) -> JSONResponse:
+        try:
+            policies = _load_runtime_policies(settings)
+            with connect(settings.serving_database_url) as conn:
+                snapshot = PostgresRepository(conn).active_snapshot(settings.data_mode)
+            if snapshot is None:
+                return JSONResponse(
+                    {"ready": False, "reason": "no_active_snapshot"}, status_code=503
+                )
+            return JSONResponse(
+                {
+                    "ready": True,
+                    "data_mode": settings.data_mode,
+                    "snapshot_id": snapshot.id,
+                    "dataset_generated_on": snapshot.generated_on.isoformat(),
+                    "source_policy_sha256": policies.source_policy_sha256,
+                    "merchant_policy_sha256": policies.merchant_policy_sha256,
+                }
+            )
+        except Exception as exc:  # noqa: BLE001 - readiness must not leak internals.
+            return JSONResponse({"ready": False, "reason": type(exc).__name__}, status_code=503)
+
+    async def privacy(_: Any) -> PlainTextResponse:
+        return PlainTextResponse(
+            "AI Savings does not store user accounts, shopping history, prompts, "
+            "or raw tool inputs. "
+            "Operational logs are redacted and aggregate-only for the MVP.\n"
+        )
+
+    async def support(_: Any) -> PlainTextResponse:
+        return PlainTextResponse("Support contact is not configured for public beta yet.\n")
+
+    routes: list[BaseRoute] = [
+        Route("/healthz", healthz),
+        Route("/readyz", readyz),
+        Route("/privacy", privacy),
+        Route("/support", support),
+    ]
+    routes.append(Mount("/", app=mcp_app))
+    return Starlette(lifespan=lifespan, routes=routes)
+
+
+def run_lookup(settings: Settings, payload: dict[str, Any]) -> dict[str, Any]:
+    args = FindCouponsInput.model_validate(payload)
+    policies = _load_runtime_policies(settings)
+    with connect(settings.serving_database_url) as conn:
+        output = find_coupons(
+            args=args,
+            repo=PostgresRepository(conn),
+            policies=policies,
+            data_mode=settings.data_mode,
+            as_of=date.today(),
+            fresh_days=settings.fresh_days,
+            max_age_days=settings.max_age_days,
+            default_limit=settings.max_results,
+        )
+    return output.model_dump(mode="json")
+
+
+def _load_runtime_policies(settings: Settings) -> Any:
+    return load_policies(
+        source_policy_path=settings.source_policy_path,
+        merchant_policy_path=settings.merchant_policy_path,
+        aliases_path=settings.aliases_path,
+        fixture_mode=settings.data_mode == "fixture",
+    )

@@ -1,0 +1,7 @@
+{
+  "generated": "2026-12-20",
+  "stores": 3,
+  "codes": 5,
+  "shards": 2,
+  "sources": ["demo_source", "demo_internal_only"]
+}

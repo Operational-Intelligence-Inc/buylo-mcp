@@ -1,0 +1,33 @@
+{
+  "domains": {
+    "example-shoes.test": [
+      {
+        "c": "DEMO20",
+        "d": "20% off selected shoes (fictional)",
+        "s": ["demo_source"],
+        "seen": "2026-12-20"
+      },
+      {
+        "c": "STALE10",
+        "d": "Older shoe code (fictional)",
+        "s": ["demo_source"],
+        "seen": "2026-10-01"
+      },
+      {
+        "c": "PRIVATE",
+        "d": "Internal-only blocked code (fictional)",
+        "s": ["demo_internal_only"],
+        "seen": "2026-12-20"
+      }
+    ],
+    "example-outdoor.test": [
+      {
+        "c": "TRAIL15",
+        "d": "15% off selected outdoor gear (fictional)",
+        "s": ["demo_source"],
+        "seen": "2026-12-18"
+      }
+    ]
+  },
+  "selectors": {}
+}

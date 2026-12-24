@@ -1,0 +1,28 @@
+{
+  "merchants": {
+    "example-shoes.test": {
+      "name": "Example Shoes",
+      "homepage_url": null,
+      "status": "approved",
+      "categories": ["footwear", "apparel"],
+      "regions": ["unknown"],
+      "review_reference": "fictional fixture merchant"
+    },
+    "example-outdoor.test": {
+      "name": "Example Outdoor",
+      "homepage_url": null,
+      "status": "approved",
+      "categories": ["outdoor gear", "apparel"],
+      "regions": ["unknown"],
+      "review_reference": "fictional fixture merchant"
+    },
+    "blocked-vitamins.test": {
+      "name": "Blocked Vitamins",
+      "homepage_url": null,
+      "status": "denied",
+      "categories": ["supplements"],
+      "regions": ["unknown"],
+      "review_reference": "blocked category fixture"
+    }
+  }
+}

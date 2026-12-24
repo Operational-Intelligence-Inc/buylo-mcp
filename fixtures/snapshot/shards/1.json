@@ -1,0 +1,21 @@
+{
+  "domains": {
+    "blocked-vitamins.test": [
+      {
+        "c": "HEALTH5",
+        "d": "Blocked merchant code (fictional)",
+        "s": ["demo_source"],
+        "seen": "2026-12-19"
+      }
+    ],
+    "example-shoes.test": [
+      {
+        "c": "demo20",
+        "d": "Duplicate lowercase code from same fictional source",
+        "s": ["demo_source"],
+        "seen": "2026-12-21"
+      }
+    ]
+  },
+  "selectors": {}
+}

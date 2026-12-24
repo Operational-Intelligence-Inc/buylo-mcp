@@ -1,0 +1,11 @@
+{
+  "sources": {
+    "demo_source": {
+      "status": "approved",
+      "evidence": "internal fictional fixture source",
+      "scope": ["storage", "display", "derived_fields"],
+      "approver": "operator",
+      "effective_date": "2026-12-23"
+    }
+  }
+}

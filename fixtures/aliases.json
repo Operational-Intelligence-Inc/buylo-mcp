@@ -1,0 +1,9 @@
+{
+  "aliases": {
+    "Example Shoes": ["example-shoes.test"],
+    "Example Kicks": ["example-shoes.test"],
+    "Example Outdoor": ["example-outdoor.test"],
+    "Example": ["example-shoes.test", "example-outdoor.test"],
+    "Blocked Vitamins": ["blocked-vitamins.test"]
+  }
+}

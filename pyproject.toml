@@ -1,0 +1,50 @@
+[project]
+name = "ai-savings"
+version = "0.1.0"
+description = "Fixture-first MCP coupon lookup service"
+readme = "README.md"
+requires-python = ">=3.12,<3.15"
+dependencies = [
+  "mcp[cli]==2.4.1",
+  "psycopg[binary,pool]==3.3.2",
+  "pydantic>=2.13.4,<3",
+  "starlette==0.50.0",
+  "uvicorn[standard]==0.38.0",
+]
+
+[dependency-groups]
+dev = [
+  "httpx==0.28.1",
+  "mypy==1.19.1",
+  "pytest==9.0.2",
+  "pytest-asyncio==1.3.0",
+  "ruff==0.14.9",
+]
+
+[project.scripts]
+savings = "savings.cli:main"
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/savings"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B", "SIM"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["src"]
+addopts = "-ra"
+
+[tool.mypy]
+python_version = "3.12"
+packages = ["savings"]
+strict = true
+warn_unreachable = true

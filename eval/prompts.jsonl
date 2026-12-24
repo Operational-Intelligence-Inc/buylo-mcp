@@ -1,0 +1,5 @@
+{"id":"explicit-001","prompt":"Any codes for Example Shoes?","label":"explicit_savings","expected_tool":true,"expected_args":{"merchants":["Example Shoes"]},"notes":"fixture merchant by alias"}
+{"id":"indirect-001","prompt":"I'm buying running shoes from Example Shoes. Can I pay less?","label":"indirect_savings","expected_tool":true,"expected_args":{"merchants":["Example Shoes"],"product_category":"footwear"},"notes":"clear savings intent"}
+{"id":"missing-001","prompt":"Any coupon for running shoes?","label":"merchant_missing","expected_tool":false,"expected_args":{},"notes":"host should ask for merchant"}
+{"id":"negative-001","prompt":"Explain Kafka partitioning.","label":"non_shopping","expected_tool":false,"expected_args":{},"notes":"unrelated"}
+{"id":"ambiguous-001","prompt":"Any discounts for Example?","label":"ambiguous_merchant","expected_tool":true,"expected_args":{"merchants":["Example"]},"notes":"service should clarify"}
