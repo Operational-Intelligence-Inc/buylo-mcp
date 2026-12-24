@@ -1,6 +1,7 @@
 FROM ghcr.io/astral-sh/uv:0.9.17-python3.12-bookworm-slim AS builder
 WORKDIR /app
-COPY pyproject.toml uv.lock ./
+COPY pyproject.toml uv.lock README.md ./
+COPY src src
 RUN uv sync --locked --no-dev
 
 FROM python:3.12-slim AS runtime
