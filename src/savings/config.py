@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import os
+import re
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -46,7 +47,7 @@ class Settings:
         if fresh_days < 0 or max_age_days < fresh_days:
             raise ConfigError("FRESH_DAYS/MAX_AGE_DAYS are invalid")
 
-        public_base_url = os.getenv("PUBLIC_BASE_URL") or None
+        public_base_url = _origin_env("PUBLIC_BASE_URL")
         if data_mode == "approved" and public_base_url and "localhost" in public_base_url:
             raise ConfigError("PUBLIC_BASE_URL cannot be localhost in approved mode")
 
@@ -88,3 +89,14 @@ def _int_env(name: str, default: int) -> int:
         return int(raw)
     except ValueError as exc:
         raise ConfigError(f"{name} must be an integer") from exc
+
+
+def _origin_env(name: str) -> str | None:
+    """A bare origin such as https://mcp.example.com, without a trailing slash."""
+    value = os.getenv(name, "").strip().rstrip("/")
+    if not value:
+        return None
+    # Published inside instructions that AI agents follow, so allow nothing else.
+    if not re.fullmatch(r"https?://[A-Za-z0-9.-]+(:[0-9]+)?", value):
+        raise ConfigError(f"{name} must be a bare origin such as https://mcp.example.com")
+    return value

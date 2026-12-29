@@ -8,6 +8,7 @@ from starlette.applications import Starlette
 from starlette.responses import JSONResponse, PlainTextResponse
 from starlette.routing import BaseRoute, Mount, Route
 
+from .agent_setup import agent_setup_prompt
 from .config import Settings
 from .db import connect
 from .domain import FindCouponsInput
@@ -67,11 +68,26 @@ def create_app(settings: Settings) -> Starlette:
     async def support(_: Any) -> PlainTextResponse:
         return PlainTextResponse("Support contact is not configured for public beta yet.\n")
 
+    async def agent_setup(_: Any) -> PlainTextResponse:
+        # text/plain, not text/markdown: some AI fetchers refuse markdown.
+        headers = {"X-Content-Type-Options": "nosniff"}
+        if settings.public_base_url is None:
+            return PlainTextResponse(
+                "Setup instructions are unavailable: PUBLIC_BASE_URL is not configured.\n",
+                status_code=503,
+                headers={**headers, "Cache-Control": "no-store"},
+            )
+        return PlainTextResponse(
+            agent_setup_prompt(settings.public_base_url),
+            headers={**headers, "Cache-Control": "public, max-age=300"},
+        )
+
     routes: list[BaseRoute] = [
         Route("/healthz", healthz),
         Route("/readyz", readyz),
         Route("/privacy", privacy),
         Route("/support", support),
+        Route("/agent-setup/prompt.md", agent_setup),
     ]
     routes.append(Mount("/", app=mcp_app))
     return Starlette(lifespan=lifespan, routes=routes)
