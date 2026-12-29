@@ -13,7 +13,7 @@
 - [x] Mypy passes.
 - [x] MCP SDK client lists exactly one tool over Streamable HTTP locally.
 - [x] MCP SDK client call returns fixture warning and typed output.
-- [ ] MCP Inspector lists exactly one tool.
+- [ ] MCP Inspector lists exactly two tools.
 - [ ] MCP Inspector call returns fixture warning and typed output.
 
 ## Current Blockers

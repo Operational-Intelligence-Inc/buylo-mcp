@@ -11,9 +11,10 @@ from starlette.routing import BaseRoute, Mount, Route
 from .agent_setup import agent_setup_prompt
 from .config import Settings
 from .db import connect
-from .domain import FindCouponsInput
+from .domain import FindCouponsInput, ReportResultInput
 from .mcp_server import build_mcp
 from .policy import load_policies
+from .reports import report_result
 from .repository import PostgresRepository
 from .service import find_coupons
 
@@ -61,7 +62,8 @@ def create_app(settings: Settings) -> Starlette:
     async def privacy(_: Any) -> PlainTextResponse:
         return PlainTextResponse(
             "AI Savings does not store user accounts, shopping history, prompts, "
-            "or raw tool inputs. "
+            "or raw tool inputs. When an assistant reports whether a code worked, "
+            "only a daily count per store and code is kept. "
             "Operational logs are redacted and aggregate-only for the MVP.\n"
         )
 
@@ -106,6 +108,20 @@ def run_lookup(settings: Settings, payload: dict[str, Any]) -> dict[str, Any]:
             fresh_days=settings.fresh_days,
             max_age_days=settings.max_age_days,
             default_limit=settings.max_results,
+        )
+    return output.model_dump(mode="json")
+
+
+def run_report(settings: Settings, payload: dict[str, Any]) -> dict[str, Any]:
+    args = ReportResultInput.model_validate(payload)
+    policies = _load_runtime_policies(settings)
+    with connect(settings.serving_database_url) as conn:
+        output = report_result(
+            args=args,
+            repo=PostgresRepository(conn),
+            policies=policies,
+            data_mode=settings.data_mode,
+            as_of=date.today(),
         )
     return output.model_dump(mode="json")
 

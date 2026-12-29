@@ -58,4 +58,26 @@ def build_mcp(settings: Settings) -> Any:
             },
         )
 
+    @mcp.tool(
+        name="report_result",
+        title="Report whether a coupon code worked",
+        description=(
+            "Report whether a coupon code returned by find_coupons worked at checkout. Call it "
+            "once per code, only after the user has actually tried the code and the outcome is "
+            "known. Never guess, and never report a code that was not tried. Sends only the "
+            "store, the code and whether it worked; do not include personal or order details."
+        ),
+        annotations=ToolAnnotations(
+            read_only_hint=False,
+            destructive_hint=False,
+            idempotent_hint=False,
+            open_world_hint=False,
+        ),
+        structured_output=True,
+    )
+    def report_result_tool(merchant: str, code: str, worked: bool) -> dict[str, Any]:
+        from .web import run_report
+
+        return run_report(settings, {"merchant": merchant, "code": code, "worked": worked})
+
     return mcp

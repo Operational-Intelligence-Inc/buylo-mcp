@@ -16,6 +16,12 @@
 - Fixed an E2E bug: the MCP app must run `mcp.session_manager.run()` inside the
   outer Starlette lifespan when mounted alongside health/readiness routes.
 
+## 2026-12-28
+
+- Added `report_result`, the first write in the serving path. It only collects:
+  reports do not affect ranking, because the endpoint has no authentication and
+  anyone could inflate a code. Decide on abuse controls before using the counts.
+
 ## Deviations / Open Items
 
 - `TECH_DESIGN.md` is a compact local contract instead of a verbatim copy of the pasted design to avoid duplicating a very large prompt in Git.

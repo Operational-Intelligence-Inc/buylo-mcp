@@ -65,6 +65,21 @@ class FindCouponsOutput(BaseModel):
     notice: str
 
 
+class ReportResultInput(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    merchant: str = Field(min_length=1, max_length=253)
+    code: str = Field(min_length=1, max_length=128)
+    worked: bool
+
+
+class ReportResultOutput(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    recorded: bool
+    reason: str | None
+
+
 class CouponRecord(BaseModel):
     merchant_domain: str
     merchant_name: str

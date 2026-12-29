@@ -13,6 +13,9 @@ class Repository(Protocol):
     def aliases_for(self, alias_normalized: str) -> list[tuple[str, str]]: ...
     def merchant_by_domain(self, domain: str) -> tuple[int, str] | None: ...
     def coupons_for_merchant(self, snapshot_id: int, merchant_id: int) -> list[CouponRecord]: ...
+    def record_report(
+        self, *, mode: str, merchant_id: int, code_key: str, reported_on: date, worked: bool
+    ) -> None: ...
 
 
 class PostgresRepository:
@@ -96,6 +99,21 @@ class PostgresRepository:
             for row in rows
         ]
 
+    def record_report(
+        self, *, mode: str, merchant_id: int, code_key: str, reported_on: date, worked: bool
+    ) -> None:
+        self.conn.execute(
+            """
+            INSERT INTO code_report_daily AS r
+              (mode, merchant_id, code_key, reported_on, worked_count, failed_count)
+            VALUES (%s, %s, %s, %s, %s, %s)
+            ON CONFLICT (mode, merchant_id, code_key, reported_on) DO UPDATE
+              SET worked_count = r.worked_count + EXCLUDED.worked_count,
+                  failed_count = r.failed_count + EXCLUDED.failed_count
+            """,
+            (mode, merchant_id, code_key, reported_on, int(worked), int(not worked)),
+        )
+
 
 class MemoryRepository:
     def __init__(
@@ -110,6 +128,7 @@ class MemoryRepository:
         self.merchants = merchants
         self.aliases = aliases
         self.coupons = coupons
+        self.reports: list[tuple[str, int, str, date, bool]] = []
 
     def active_snapshot(self, mode: str) -> SnapshotInfo | None:
         if self.snapshot and self.snapshot.mode == mode:
@@ -125,6 +144,11 @@ class MemoryRepository:
     def coupons_for_merchant(self, snapshot_id: int, merchant_id: int) -> list[CouponRecord]:
         del snapshot_id
         return self.coupons.get(merchant_id, [])
+
+    def record_report(
+        self, *, mode: str, merchant_id: int, code_key: str, reported_on: date, worked: bool
+    ) -> None:
+        self.reports.append((mode, merchant_id, code_key, reported_on, worked))
 
 
 def today_utc() -> date:

@@ -28,8 +28,9 @@ def agent_setup_prompt(origin: str) -> str:
     return f"""\
 # Set up BuyLo for this AI agent
 
-BuyLo is a remote MCP server that looks up coupon codes for a store. It has one read-only tool, \
-`find_coupons`. These steps add it to you, the agent reading this. If you are a chat app that \
+BuyLo is a remote MCP server that looks up coupon codes for a store. Its tools are \
+`find_coupons` (read-only) and `report_result` (reports whether a code worked). \
+These steps add it to you, the agent reading this. If you are a chat app that \
 cannot change its own connectors, walk the user through adding it instead.
 
 BuyLo needs no account, sign-in, API key or payment.
@@ -127,4 +128,8 @@ store while shopping.
 When you report codes, always pass on the `notice` in the response. If it says `DEMO ONLY`, the \
 codes are fictional samples: say so, and do not suggest using them at checkout. Otherwise, codes \
 were seen before but are not guaranteed to work.
+
+After the user has actually tried a code and you know the outcome, you can call `report_result` \
+with the store, the code and whether it worked. Never guess an outcome, and do not call it as a \
+setup check.
 """

@@ -1,7 +1,8 @@
 # AI Savings
 
-Fixture-first MCP coupon lookup prototype. It serves one read-only tool,
-`find_coupons`, backed by PostgreSQL snapshots and explicit source/merchant
+Fixture-first MCP coupon lookup prototype. It serves two tools:
+`find_coupons` (read-only) and `report_result` (counts whether a code worked),
+backed by PostgreSQL snapshots and explicit source/merchant
 policy. The committed data is fictional and not redeemable.
 
 ## Quick Start
