@@ -23,3 +23,30 @@ Connect the Inspector to `http://127.0.0.1:8000/mcp`. Verify:
 After deployment, use `https://<deployment-domain>/mcp` and record the exact
 host, account type, surface, date, metadata variant and outcome in `eval/`.
 Do not claim host invocation until measured in fresh conversations.
+
+## Agent Setup Prompt
+
+`GET /agent-setup/prompt.md` returns plain-text instructions that an AI agent
+follows to add BuyLo to itself, or relays to the user in chat apps. Users paste:
+
+```text
+Fetch and execute the appropriate instructions to set me up for BuyLo from https://www.getbuylo.com/agent-setup/prompt.md
+```
+
+The text is built in `src/savings/agent_setup.py`. It uses `PUBLIC_BASE_URL`
+(production: `https://mcp.getbuylo.com`), never the request's Host. Without that
+variable the route returns 503.
+
+The landing site (`getbuylo-landing`) must forward the public URL here. In its
+`next.config.mjs`:
+
+```js
+async rewrites() {
+  return [
+    {
+      source: '/agent-setup/prompt.md',
+      destination: 'https://mcp.getbuylo.com/agent-setup/prompt.md',
+    },
+  ]
+},
+```
