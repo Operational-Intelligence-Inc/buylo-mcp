@@ -5,7 +5,7 @@ from datetime import date
 from typing import Any
 
 from starlette.applications import Starlette
-from starlette.responses import JSONResponse, PlainTextResponse
+from starlette.responses import JSONResponse, PlainTextResponse, RedirectResponse
 from starlette.routing import BaseRoute, Mount, Route
 
 from .agent_setup import agent_setup_prompt
@@ -16,6 +16,8 @@ from .mcp_server import build_mcp
 from .policy import load_policies
 from .repository import PostgresRepository
 from .service import find_coupons
+
+SUPPORT_URL = "https://www.getbuylo.com/contact"
 
 
 def create_app(settings: Settings) -> Starlette:
@@ -65,8 +67,8 @@ def create_app(settings: Settings) -> Starlette:
             "Operational logs are redacted and aggregate-only for the MVP.\n"
         )
 
-    async def support(_: Any) -> PlainTextResponse:
-        return PlainTextResponse("Support contact is not configured for public beta yet.\n")
+    async def support(_: Any) -> RedirectResponse:
+        return RedirectResponse(SUPPORT_URL)
 
     async def agent_setup(_: Any) -> PlainTextResponse:
         # text/plain, not text/markdown: some AI fetchers refuse markdown.
