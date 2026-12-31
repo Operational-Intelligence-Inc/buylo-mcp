@@ -1,6 +1,6 @@
 FROM ghcr.io/astral-sh/uv:0.9.17-python3.12-bookworm-slim AS builder
 WORKDIR /app
-COPY pyproject.toml uv.lock README.md ./
+COPY pyproject.toml uv.lock README.md LICENSE ./
 COPY src src
 RUN uv sync --locked --no-dev
 
@@ -15,7 +15,7 @@ COPY migrations migrations
 COPY fixtures fixtures
 COPY config config
 COPY docs docs
-COPY README.md TECH_DESIGN.md ./
+COPY README.md TECH_DESIGN.md LICENSE ./
 COPY start.sh start.sh
 RUN chmod +x start.sh
 USER appuser

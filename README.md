@@ -47,3 +47,7 @@ The repository only includes fictional fixtures. Do not download or import
 third-party coupon snapshots unless source rights, merchant scope and operator
 approval are documented in policy files. Approved data activation is a separate
 gate and is intentionally not automated.
+
+## License
+
+Released under the [MIT License](LICENSE).
