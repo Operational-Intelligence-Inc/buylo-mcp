@@ -1,5 +1,6 @@
 import type { Metadata } from 'next'
 import { CompanyContactBlock, LegalPage, LegalSection } from '@/components/legal/legal-page'
+import { GITHUB_URL } from '@/components/landing/github-icon'
 import { COMPANY } from '@/lib/company'
 import { pageMetadata } from '@/lib/seo'
 
@@ -36,13 +37,13 @@ export default function TermsPage() {
         <p>
           BuyLo is a Model Context Protocol (MCP) server that gives AI assistants, such as Claude,
           ChatGPT and Cursor, access to promo codes and coupons for online stores. When you ask an
-          assistant connected to BuyLo for a discount, it can look up codes for that store, get the
-          code most likely to work, and report back whether it worked at checkout.
+          assistant connected to BuyLo for a discount, it can look up recently seen codes for that
+          store.
         </p>
         <p>
           Coupon codes are created and controlled by the stores that issue them, not by the
-          Company. We rank codes by how often they worked recently, but we do not guarantee that
-          any code is valid, will apply to your order, or will produce a particular saving. Stores
+          Company. We rank codes mainly by how recently they were seen and how many sources listed
+          them. We do not check whether codes work, and we do not guarantee that any code is valid, will apply to your order, or will produce a particular saving. Stores
           can change or withdraw a code at any time. Prices, discounts and order totals shown on
           the Site are examples.
         </p>
@@ -145,8 +146,7 @@ export default function TermsPage() {
         </p>
         <p>
           You agree not to scrape, bulk-download, resell or redistribute the coupon data provided by
-          the Service, not to submit false or automated reports about whether codes worked, and not
-          to use the Service to build a competing coupon database.
+          the Service, and not to use the Service to build a competing coupon database.
         </p>
         <p>
           All content included as part of the Service, such as text, graphics, logos, images and
@@ -164,13 +164,23 @@ export default function TermsPage() {
           intellectual property of the Company or our licensors except as expressly authorized by
           these Terms.
         </p>
+        <p>
+          Nothing in these Terms limits your rights under an open source license. The source code
+          in the{' '}
+          <a href={GITHUB_URL} className="font-semibold underline underline-offset-4">
+            BuyLo GitHub repository
+          </a>{' '}
+          is available under the MIT License, which lets you use, copy, modify and distribute it.
+          That license does not cover the coupon data provided by the Service, the BuyLo name and
+          logo, or our blog posts and author photos.
+        </p>
       </LegalSection>
 
       <LegalSection title="Materials Provided to the Company">
         <p>
           The Company does not claim ownership of the materials you provide to the Service,
-          including feedback, suggestions, messages sent through the contact form and reports about
-          whether codes worked (collectively, &quot;Submissions&quot;). However, by providing a
+          including feedback, suggestions and messages sent through the contact form (collectively,
+          &quot;Submissions&quot;). However, by providing a
           Submission, you grant the Company, its affiliated companies and necessary sublicensees
           permission to use it in connection with the operation of their businesses, including the
           rights to copy, distribute, transmit, publicly display, reproduce, edit, translate and

@@ -42,22 +42,24 @@ export default function PrivacyPage() {
     >
       <LegalSection title="I. Collection of Your Personal Information">
         <p>
-          We do not collect any personal information about you unless you voluntarily provide it to
-          us. When you use the contact form or email us, we collect:
+          When you use the contact form or email us, we collect:
         </p>
         <List items={['Your name', 'Your email address', 'The content of your message']} />
         <p>
-          When an AI assistant or other MCP client calls the BuyLo MCP server, we receive the
-          request it makes: which tool it used (for example, finding codes or reporting a result),
-          the store or website it asked about, the codes returned, and whether the assistant
-          reported that a code worked. We also record the name and version the client reports for
-          itself, its user agent, the time of the request and the IP address it came from. We do
-          not receive your conversation with the assistant, your cart contents, prices you paid or
-          your payment details.
+          When an AI assistant or other MCP client asks the BuyLo MCP server for codes, we store
+          the time, the store it asked about, the product category and country if it sent them,
+          which store we matched and how many codes we returned. We store these records without
+          your name, email address or IP address.
         </p>
         <p>
-          Reports about whether a code worked are combined with other reports to rank codes for
-          everyone. They are stored without your name or email address.
+          Separately, server logs record the IP address and user agent each request came from, the
+          time and the page or address requested. Our hosting provider currently keeps these logs
+          for up to 30 days.
+        </p>
+        <p>
+          BuyLo does not ask for your conversation with the assistant, your cart contents, prices
+          you paid or your payment details. Your assistant decides what to send, and we store the
+          store name or website as it was sent, after removing unusual characters.
         </p>
         <p>
           If we introduce accounts or paid plans in the future, we may collect additional
@@ -71,10 +73,9 @@ export default function PrivacyPage() {
         <List
           items={[
             'To operate and deliver the Service, including returning coupon codes to your AI assistant.',
-            'To rank codes by how often they worked recently and remove expired codes.',
             'To respond to messages you send us and provide support.',
             'To notify you about changes to our website or the Service.',
-            'To secure the Service: preventing abuse, fraud, automated scraping and false reports, and keeping security logs.',
+            'To secure the Service: preventing abuse, fraud and automated scraping, and keeping security logs.',
             'To understand how the website and the Service are used and to improve them, using the analytics described in Section III.',
             'To comply with legal obligations, applicable laws, regulations, legal processes or governmental requests; to enforce our terms; and to maintain internal records.',
             'For any other purpose with your consent.',
