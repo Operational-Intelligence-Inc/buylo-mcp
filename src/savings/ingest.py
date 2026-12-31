@@ -82,6 +82,8 @@ def import_snapshot(
             if not isinstance(entries, list):
                 raise IngestError(f"{raw_domain} entries must be list")
             for entry in entries:
+                if isinstance(entry, dict):
+                    raw_pairs.add((str(raw_domain), _raw_code_key(entry.get("c", ""))))
                 try:
                     record = _record_from_entry(
                         raw_domain=raw_domain,
@@ -90,7 +92,6 @@ def import_snapshot(
                         declared_sources=declared_sources,
                         fixture_mode=fixture_mode,
                     )
-                    raw_pairs.add((record.merchant_domain, record.code_key))
                 except (IngestError, ValueError) as exc:
                     rejected[type(exc).__name__] += 1
                     continue
@@ -108,7 +109,7 @@ def import_snapshot(
         len({domain for domain, _ in raw_pairs}) != reported_stores
         or len(raw_pairs) != reported_codes
     ):
-        raise IngestError("manifest counts do not match normalized raw distinct records")
+        raise IngestError("manifest counts do not match raw distinct records")
     if mode == "approved" and not grouped:
         raise IngestError("approved mode cannot activate an empty catalog")
 
@@ -261,6 +262,10 @@ def _merge(existing: CouponRecord | None, new: CouponRecord) -> CouponRecord:
     return chosen.model_copy(update={"source_ids": source_ids})
 
 
+def _raw_code_key(value: Any) -> str:
+    return str(value).strip().upper()
+
+
 def _create_snapshot(
     *,
     conn: Connection[object],
@@ -304,31 +309,72 @@ def _load_records(
     records: Any,
     policies: Policies,
 ) -> None:
-    merchant_ids: dict[str, int] = {}
-    for record in sorted(records, key=lambda item: (item.merchant_domain, item.code_key)):
-        if record.merchant_domain not in merchant_ids:
-            row = conn.execute(
+    record_list = sorted(records, key=lambda item: (item.merchant_domain, item.code_key))
+    domains = sorted({record.merchant_domain for record in record_list})
+    if not domains:
+        return
+
+    merchant_names: dict[str, str] = {}
+    for record in record_list:
+        merchant_names.setdefault(record.merchant_domain, record.merchant_name)
+    merchant_rows = [
+        (
+            domain,
+            merchant_names[domain],
+        )
+        for domain in domains
+    ]
+    with conn.cursor() as cur:
+        cur.executemany(
+            """
+            INSERT INTO merchant (domain, display_name)
+            VALUES (%s, %s)
+            ON CONFLICT (domain) DO UPDATE SET display_name = EXCLUDED.display_name
+            """,
+            merchant_rows,
+        )
+    merchant_id_rows = conn.execute(
+        "SELECT id, domain FROM merchant WHERE domain = ANY(%s)",
+        (domains,),
+    ).fetchall()
+    merchant_ids = {
+        cast(dict[str, Any], row)["domain"]: int(cast(dict[str, Any], row)["id"])
+        for row in merchant_id_rows
+    }
+
+    alias_rows = [
+        (alias, merchant_ids[domain])
+        for alias, alias_domains in policies.aliases.items()
+        for domain in alias_domains
+        if domain in merchant_ids
+    ]
+    if alias_rows:
+        with conn.cursor() as cur:
+            cur.executemany(
                 """
-                INSERT INTO merchant (domain, display_name)
+                INSERT INTO merchant_alias (alias_normalized, merchant_id)
                 VALUES (%s, %s)
-                ON CONFLICT (domain) DO UPDATE SET display_name = EXCLUDED.display_name
-                RETURNING id
+                ON CONFLICT DO NOTHING
                 """,
-                (record.merchant_domain, record.merchant_name),
-            ).fetchone()
-            merchant_id = int(cast(dict[str, Any], row)["id"])
-            merchant_ids[record.merchant_domain] = merchant_id
-            for alias, domains in policies.aliases.items():
-                if record.merchant_domain in domains:
-                    conn.execute(
-                        """
-                        INSERT INTO merchant_alias (alias_normalized, merchant_id)
-                        VALUES (%s, %s)
-                        ON CONFLICT DO NOTHING
-                        """,
-                        (alias, merchant_id),
-                    )
-        conn.execute(
+                alias_rows,
+            )
+
+    coupon_rows = [
+        (
+            snapshot_id,
+            merchant_ids[record.merchant_domain],
+            record.code,
+            record.code_key,
+            record.description,
+            record.source_ids,
+            record.last_seen,
+            record.expires_on,
+            record.verification_status,
+        )
+        for record in record_list
+    ]
+    with conn.cursor() as cur:
+        cur.executemany(
             """
             INSERT INTO coupon
               (snapshot_id, merchant_id, code, code_key, description, source_ids,
@@ -336,17 +382,7 @@ def _load_records(
             VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s)
             ON CONFLICT (snapshot_id, merchant_id, code_key) DO NOTHING
             """,
-            (
-                snapshot_id,
-                merchant_ids[record.merchant_domain],
-                record.code,
-                record.code_key,
-                record.description,
-                record.source_ids,
-                record.last_seen,
-                record.expires_on,
-                record.verification_status,
-            ),
+            coupon_rows,
         )
 
 

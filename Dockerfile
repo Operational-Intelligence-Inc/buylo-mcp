@@ -11,6 +11,7 @@ WORKDIR /app
 RUN useradd --create-home --uid 10001 appuser
 COPY --from=builder /app/.venv /app/.venv
 COPY src src
+COPY scripts scripts
 COPY migrations migrations
 COPY fixtures fixtures
 COPY config config

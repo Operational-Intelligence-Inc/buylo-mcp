@@ -60,6 +60,32 @@ def create_app(settings: Settings) -> Starlette:
         except Exception as exc:  # noqa: BLE001 - readiness must not leak internals.
             return JSONResponse({"ready": False, "reason": type(exc).__name__}, status_code=503)
 
+    async def status(_: Any) -> JSONResponse:
+        try:
+            with connect(settings.serving_database_url) as conn:
+                snapshot = PostgresRepository(conn).active_snapshot(settings.data_mode)
+            if snapshot is None:
+                return JSONResponse(
+                    {
+                        "active": None,
+                        "data_mode": settings.data_mode,
+                    },
+                    status_code=503,
+                )
+            return JSONResponse(
+                {
+                    "active": {
+                        "snapshot_id": snapshot.id,
+                        "data_mode": snapshot.mode,
+                        "dataset_generated_on": snapshot.generated_on.isoformat(),
+                        "imported_stores": snapshot.imported_stores,
+                        "imported_codes": snapshot.imported_codes,
+                    }
+                }
+            )
+        except Exception as exc:  # noqa: BLE001 - status must stay redacted.
+            return JSONResponse({"active": None, "reason": type(exc).__name__}, status_code=503)
+
     async def privacy(_: Any) -> PlainTextResponse:
         return PlainTextResponse(
             "AI Savings does not store user accounts, shopping history, prompts, "
@@ -87,6 +113,7 @@ def create_app(settings: Settings) -> Starlette:
     routes: list[BaseRoute] = [
         Route("/healthz", healthz),
         Route("/readyz", readyz),
+        Route("/status", status),
         Route("/privacy", privacy),
         Route("/support", support),
         Route("/agent-setup/prompt.md", agent_setup),

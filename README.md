@@ -24,6 +24,7 @@ In another shell:
 ```sh
 curl -fsS http://127.0.0.1:8000/healthz
 curl -fsS http://127.0.0.1:8000/readyz
+curl -fsS http://127.0.0.1:8000/status
 uv run pytest -q
 uv run ruff check .
 uv run ruff format --check .
@@ -47,6 +48,21 @@ The repository only includes fictional fixtures. Do not download or import
 third-party coupon snapshots unless source rights, merchant scope and operator
 approval are documented in policy files. Approved data activation is a separate
 gate and is intentionally not automated.
+
+`start.sh` runs migrations and starts the server only. Fixture and approved
+snapshots must be imported and activated with explicit one-off operator commands;
+redeploying the web service must not reseed or mutate coupon data.
+
+For a one-time approved-data seed, use `scripts/seed_open_coupons.py` from an
+environment with database access. A 10k-row smoke import looks like:
+
+```sh
+python scripts/seed_open_coupons.py --download --sample-limit 10000 --dry-run --import-db --activate --acknowledge-third-party-data
+```
+
+The script writes temporary snapshot and policy files under `/tmp` by default.
+Serving approved data after a redeploy still requires reviewed policy files in a
+durable path and `DATA_MODE=approved`.
 
 ## License
 
