@@ -176,11 +176,24 @@ make test   # pytest only
 More detail: [technical design](TECH_DESIGN.md) ·
 [decision log](docs/decision-log.md) · [evaluation](eval/README.md)
 
+### Landing page
+
+The [getbuylo.com](https://www.getbuylo.com/) website is a separate Next.js app in
+[`landing/`](landing). You need Node.js 24 and [pnpm](https://pnpm.io/).
+
+```sh
+cd landing
+pnpm install
+pnpm dev
+```
+
 ## License
 
 The code in this repository is [MIT licensed](LICENSE) © Operational Intelligence Inc.
 The license does not cover the hosted service or its coupon data, which are subject to
-the [BuyLo terms](https://www.getbuylo.com/terms).
+the [BuyLo terms](https://www.getbuylo.com/terms). It also does not cover the BuyLo
+name and logo, or the blog posts and author photos in `landing/`. Forks can say they
+are based on BuyLo, but must use their own name and logo.
 
 BuyLo is an independent project and is not affiliated with the stores or AI
 providers it works with.
