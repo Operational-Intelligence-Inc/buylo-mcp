@@ -19,6 +19,15 @@ class _Conn:
         self.executed.append((sql, params))
         return _Row()
 
+    def cursor(self) -> "_Conn":
+        return self
+
+    def __enter__(self) -> "_Conn":
+        return self
+
+    def __exit__(self, *_: object) -> None:
+        return None
+
     def executemany(self, sql: str, params: list[tuple[Any, ...]]) -> None:
         self.many.append((sql, params))
 

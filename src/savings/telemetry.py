@@ -73,15 +73,16 @@ def record_coupon_query(
         for index, merchant in enumerate(output.merchants)
     ]
     if merchant_rows:
-        conn.executemany(
-            """
-            INSERT INTO coupon_query_merchant
-              (event_id, position, requested_merchant, resolution, resolved_domain,
-               resolved_name, reason, offer_count)
-            VALUES (%s, %s, %s, %s, %s, %s, %s, %s)
-            """,
-            merchant_rows,
-        )
+        with conn.cursor() as cur:
+            cur.executemany(
+                """
+                INSERT INTO coupon_query_merchant
+                  (event_id, position, requested_merchant, resolution, resolved_domain,
+                   resolved_name, reason, offer_count)
+                VALUES (%s, %s, %s, %s, %s, %s, %s, %s)
+                """,
+                merchant_rows,
+            )
 
 
 def _safe_text(value: str | None, *, limit: int) -> str | None:
