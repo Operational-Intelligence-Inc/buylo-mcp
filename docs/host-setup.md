@@ -7,6 +7,7 @@ not a valid remote connector target.
 ## Local Inspector
 
 ```sh
+export UV_ENV_FILE=.env
 uv run python -m savings.cli serve
 npx @modelcontextprotocol/inspector
 ```
