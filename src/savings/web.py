@@ -19,6 +19,7 @@ from .service import find_coupons
 from .telemetry import record_coupon_query
 
 SUPPORT_URL = "https://www.getbuylo.com/contact"
+PRIVACY_URL = "https://www.getbuylo.com/privacy"
 
 
 def create_app(settings: Settings) -> Starlette:
@@ -89,12 +90,8 @@ def create_app(settings: Settings) -> Starlette:
         except Exception as exc:  # noqa: BLE001 - status must stay redacted.
             return JSONResponse({"active": None, "reason": type(exc).__name__}, status_code=503)
 
-    async def privacy(_: Any) -> PlainTextResponse:
-        return PlainTextResponse(
-            "AI Savings does not store user accounts, shopping history, prompts, "
-            "or raw tool inputs. "
-            "Operational logs are redacted and aggregate-only for the MVP.\n"
-        )
+    async def privacy(_: Any) -> RedirectResponse:
+        return RedirectResponse(PRIVACY_URL)
 
     async def support(_: Any) -> RedirectResponse:
         return RedirectResponse(SUPPORT_URL)

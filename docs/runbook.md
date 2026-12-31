@@ -1,5 +1,7 @@
 # Runbook
 
+For local commands, first run `export UV_ENV_FILE=.env` so `uv` loads your settings.
+
 ## Import Fixture Data
 
 ```sh

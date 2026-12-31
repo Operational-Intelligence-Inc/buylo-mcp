@@ -23,6 +23,13 @@
   <a href="https://www.getbuylo.com/contact">Contact</a>
 </p>
 
+<p align="center">
+  <img src="docs/assets/buylo-demo.gif" alt="A shopper asks Claude for nike.com promo codes. Claude calls BuyLo and lists three unverified codes with the date they were last seen." width="720">
+</p>
+<p align="center">
+  <sub>A real Claude reply using the hosted service on December 31, 2026, replayed with shortened waits. Codes change and may no longer work.</sub>
+</p>
+
 ## Add BuyLo to your AI
 
 No account or API key needed. Paste this into your assistant:
@@ -40,7 +47,9 @@ Or add the hosted server yourself:
 | Cursor | Add `"buylo": {"url": "https://mcp.getbuylo.com/mcp"}` under `mcpServers` in `~/.cursor/mcp.json` |
 | Claude, ChatGPT, Gemini, Grok | Follow the [install guide](https://www.getbuylo.com/#install) |
 
-Then ask for a code while you shop, for example: *"Find me a promo code for this store."*
+Then ask for a code while you shop, for example: *"Any promo codes for nike.com?"*
+Use the store's domain for now: the hosted service doesn't reliably find stores by
+name yet ([#21](https://github.com/Operational-Intelligence-Inc/buylo-mcp/issues/21)).
 
 ## How it works
 
@@ -65,24 +74,29 @@ You need Python 3.12 to 3.14, [`uv`](https://docs.astral.sh/uv/), and Docker wit
 Docker Compose.
 
 ```sh
+git clone https://github.com/Operational-Intelligence-Inc/buylo-mcp.git
+cd buylo-mcp
 cp .env.example .env
+export UV_ENV_FILE=.env   # makes uv load .env; set it in every new terminal
 uv sync --locked
-docker compose up -d postgres
+docker compose up -d --wait postgres
 uv run python -m savings.cli migrate
 uv run python -m savings.cli import-snapshot --path fixtures/snapshot --revision fixture-v1 --mode fixture --activate
 uv run python -m savings.cli serve
 ```
 
 The MCP endpoint is now at `http://127.0.0.1:8000/mcp`. To try it, run the MCP
-Inspector and connect to that URL:
+Inspector in another terminal, connect to that URL with the Streamable HTTP
+transport, and call `find_coupons` with `["Example Shoes"]`:
 
 ```sh
 npx @modelcontextprotocol/inspector
 ```
 
 > [!NOTE]
-> The data in this repository is fictional. Codes returned by a fresh local
-> install are marked `DEMO ONLY` and cannot be redeemed.
+> The data in this repository is fictional. Results from a fresh local install
+> are marked `DEMO ONLY` and the codes cannot be redeemed. The hosted service's
+> coupon data is not included.
 
 To check a snapshot without importing it, pass `--dry-run` instead of
 `--activate`. To see which snapshot is active, run
@@ -132,19 +146,25 @@ After a redeploy, approved data can be served in two ways:
 
 ## Privacy and analytics
 
-With `ANALYTICS_ENABLED=true`, tool calls record limited product analytics in
-PostgreSQL.
+Each tool call records limited product analytics in the server's own PostgreSQL
+database. This is on by default; set `ANALYTICS_ENABLED=false` to turn it off. A
+self-hosted server sends none of it to us.
 
-| Stored | Never stored |
+| Stored in analytics | Not stored in analytics |
 | --- | --- |
-| Status, data mode, snapshot ID | Prompts |
+| Time, status, data mode, snapshot ID | Prompts |
 | Requested store (sanitized), matched store name and domain | IP addresses, user IDs, conversation IDs |
 | Product category and country, if provided | Coupon codes and offer descriptions |
 | Match reason and offer counts | Full tool results |
 
 Set `ANALYTICS_DATABASE_URL` to a writer connection if the server uses a
-read-only database role. Otherwise it defaults to `DATABASE_URL`. The hosted
-service is covered by the [BuyLo privacy policy](https://www.getbuylo.com/privacy).
+read-only database role. If it is unset, it defaults to `DATABASE_URL`.
+
+Web server access logs are separate from analytics and include the connecting IP
+address. The hosted service is covered by the
+[BuyLo privacy policy](https://www.getbuylo.com/privacy). If you host BuyLo for
+other people, publish your own policy: the built-in `/privacy` and `/support`
+pages redirect to ours.
 
 ## Development
 
@@ -158,5 +178,9 @@ More detail: [technical design](TECH_DESIGN.md) ·
 
 ## License
 
-[MIT](LICENSE) © Operational Intelligence Inc. BuyLo is an independent project and
-is not affiliated with the stores or AI providers it works with.
+The code in this repository is [MIT licensed](LICENSE) © Operational Intelligence Inc.
+The license does not cover the hosted service or its coupon data, which are subject to
+the [BuyLo terms](https://www.getbuylo.com/terms).
+
+BuyLo is an independent project and is not affiliated with the stores or AI
+providers it works with.

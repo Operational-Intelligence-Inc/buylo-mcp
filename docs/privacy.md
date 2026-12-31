@@ -1,8 +1,30 @@
 # Privacy
 
-MVP default behavior stores no user account, shopping history, raw prompt,
-conversation ID or raw tool input/result body. Operational telemetry is limited
-to aggregate status and latency counters. Evaluation records should use
-synthetic test case IDs only.
+The hosted service is covered by the
+[BuyLo privacy policy](https://www.getbuylo.com/privacy). `/privacy` on the
+server redirects there.
 
-Public beta requires a reviewed privacy policy and support contact.
+This page describes what the code in this repository stores.
+
+## Analytics
+
+When `ANALYTICS_ENABLED` is true (the default), each `find_coupons` call adds rows
+to `coupon_query_event` and `coupon_query_merchant` in the server's own database:
+
+- time, status, data mode and snapshot ID
+- the requested store text, with unusual characters removed and cut to 253
+  characters, plus the matched store name and domain
+- product category and country, if provided
+- match reason and offer counts
+
+It does not store prompts, IP addresses, user or conversation IDs, coupon codes,
+offer descriptions or full tool results. The requested store is saved as the
+assistant sent it, so it can contain whatever text the assistant put there.
+
+The code does not delete analytics rows automatically.
+
+## Logs
+
+The web server's access log includes the connecting IP address, request path and
+status. It does not include tool arguments. The hosting provider may keep its own
+request logs.

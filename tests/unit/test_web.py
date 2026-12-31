@@ -20,6 +20,17 @@ def test_support_redirects_to_contact_page() -> None:
     assert response.headers["location"] == "https://www.getbuylo.com/contact"
 
 
+def test_privacy_redirects_to_policy_page() -> None:
+    settings = Settings(
+        database_url="postgresql://unused",
+        serving_database_url="postgresql://unused",
+    )
+    response = TestClient(create_app(settings)).get("/privacy", follow_redirects=False)
+
+    assert response.status_code == 307
+    assert response.headers["location"] == "https://www.getbuylo.com/privacy"
+
+
 def test_status_returns_active_snapshot_counts(monkeypatch: Any) -> None:
     settings = Settings(
         database_url="postgresql://unused",
