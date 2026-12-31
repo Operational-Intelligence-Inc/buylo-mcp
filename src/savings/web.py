@@ -16,6 +16,7 @@ from .mcp_server import build_mcp
 from .policy import PolicyError, load_active_snapshot_policies, load_policies
 from .repository import PostgresRepository
 from .service import find_coupons
+from .telemetry import record_coupon_query
 
 SUPPORT_URL = "https://www.getbuylo.com/contact"
 
@@ -142,6 +143,17 @@ def run_lookup(settings: Settings, payload: dict[str, Any]) -> dict[str, Any]:
             max_age_days=settings.max_age_days,
             default_limit=settings.max_results,
         )
+    if settings.analytics_enabled and settings.analytics_database_url:
+        try:
+            with connect(settings.analytics_database_url) as conn:
+                record_coupon_query(
+                    conn=conn,
+                    args=args,
+                    output=output,
+                    snapshot_id=snapshot.id,
+                )
+        except Exception:  # noqa: S110 - analytics must not break user requests.
+            pass
     return output.model_dump(mode="json")
 
 

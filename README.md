@@ -49,6 +49,16 @@ third-party coupon snapshots unless source rights, merchant scope and operator
 approval are documented in policy files. Approved data activation is a separate
 gate and is intentionally not automated.
 
+## Analytics
+
+Tool calls record bounded product analytics in PostgreSQL when
+`ANALYTICS_ENABLED=true`: status, data mode, snapshot ID, optional short
+product category/country, sanitized merchant argument, resolved merchant
+domain/name, resolution reason and offer counts. Analytics does not store
+prompts, IPs, conversation IDs, user IDs, coupon codes, offer descriptions or
+full tool results. Set `ANALYTICS_DATABASE_URL` to a writer connection if
+serving uses a read-only database role; otherwise it defaults to `DATABASE_URL`.
+
 `start.sh` runs migrations and starts the server only. Fixture and approved
 snapshots must be imported and activated with explicit one-off operator commands;
 redeploying the web service must not reseed or mutate coupon data.

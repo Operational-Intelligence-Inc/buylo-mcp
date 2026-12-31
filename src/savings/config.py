@@ -30,6 +30,8 @@ class Settings:
     rate_limit_rpm: int = 60
     tool_metadata_variant: str = "baseline"
     log_level: str = "INFO"
+    analytics_enabled: bool = True
+    analytics_database_url: str | None = None
 
     @classmethod
     def from_env(cls) -> Settings:
@@ -76,6 +78,8 @@ class Settings:
             rate_limit_rpm=_int_env("RATE_LIMIT_RPM", 60),
             tool_metadata_variant=os.getenv("TOOL_METADATA_VARIANT", "baseline"),
             log_level=os.getenv("LOG_LEVEL", "INFO"),
+            analytics_enabled=_bool_env("ANALYTICS_ENABLED", True),
+            analytics_database_url=os.getenv("ANALYTICS_DATABASE_URL", database_url),
         )
 
 
@@ -94,6 +98,18 @@ def _int_env(name: str, default: int) -> int:
         return int(raw)
     except ValueError as exc:
         raise ConfigError(f"{name} must be an integer") from exc
+
+
+def _bool_env(name: str, default: bool) -> bool:
+    raw = os.getenv(name)
+    if raw is None:
+        return default
+    value = raw.strip().casefold()
+    if value in {"1", "true", "yes", "on"}:
+        return True
+    if value in {"0", "false", "no", "off"}:
+        return False
+    raise ConfigError(f"{name} must be a boolean")
 
 
 def _origin_env(name: str) -> str | None:
