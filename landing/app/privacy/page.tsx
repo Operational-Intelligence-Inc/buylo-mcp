@@ -90,16 +90,16 @@ export default function PrivacyPage() {
         <p>The Company does not sell, rent or lease its customer lists to third parties.</p>
         <p>The Company does not sell biometric data to third parties.</p>
         <p>
-          The Company uses the following service providers. Vercel hosts this website and the
+          The Company uses the following service providers. Railway hosts this website and the
           Service. Resend delivers messages sent through our contact form to us; it processes your
           name, email address and message to do so.
         </p>
         <p>
-          On this website we use Google Analytics, through Google Tag Manager, and Vercel Web
-          Analytics to measure visits and how pages are used. Google Tag Manager is loaded through
-          our own domain using Google tag gateway. Google Analytics may set cookies or similar
-          identifiers in your browser and receive your IP address, approximate location, device and
-          browser information, and the pages you view. Vercel Web Analytics does not use cookies.
+          On this website we use Google Analytics, through Google Tag Manager, to measure visits and
+          how pages are used. Google Tag Manager is loaded through our own domain using Google tag
+          gateway. Google Analytics may set cookies or similar identifiers in your browser and
+          receive your IP address, approximate location, device and browser information, and the
+          pages you view.
         </p>
         <p>
           When you follow a link from BuyLo to a store, the store receives information about your
