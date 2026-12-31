@@ -17,26 +17,6 @@ export function proxy(request: NextRequest) {
   const headers = new Headers(request.headers)
   headers.set('X-Gtg-Tag-Id', GTM_ID)
 
-  // Vercel supplies visitor geolocation as x-vercel-ip-* headers; Google tag
-  // gateway expects them in its own X-Forwarded-* format.
-  const country = request.headers.get('x-vercel-ip-country')
-  const region = request.headers.get('x-vercel-ip-country-region')
-  const city = request.headers.get('x-vercel-ip-city')
-  const latitude = request.headers.get('x-vercel-ip-latitude')
-  const longitude = request.headers.get('x-vercel-ip-longitude')
-
-  if (country) {
-    headers.set('X-Forwarded-Country', country)
-    if (region) {
-      headers.set('X-Forwarded-Region', region)
-      headers.set('X-Forwarded-CountryRegion', `${country}-${region}`)
-    }
-  }
-  if (latitude && longitude) {
-    const cityName = city ? decodeURIComponent(city) : ''
-    headers.set('X-Forwarded-Geolocation', `latlong=${latitude},${longitude};city=${cityName}`)
-  }
-
   return NextResponse.rewrite(destination, { request: { headers } })
 }
 
