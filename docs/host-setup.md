@@ -38,8 +38,8 @@ The text is built in `src/savings/agent_setup.py`. It uses `PUBLIC_BASE_URL`
 (production: `https://mcp.getbuylo.com`), never the request's Host. Without that
 variable the route returns 503.
 
-The landing site (`getbuylo-landing`) must forward the public URL here. In its
-`next.config.mjs`:
+The landing site must forward the public URL here. In
+`landing/next.config.mjs`:
 
 ```js
 async rewrites() {

@@ -2,7 +2,9 @@ name: ci
 
 on:
   push:
+    paths-ignore: ["landing/**"]
   pull_request:
+    paths-ignore: ["landing/**"]
 
 jobs:
   test:

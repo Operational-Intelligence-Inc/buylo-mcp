@@ -1,0 +1,172 @@
+@import 'tailwindcss';
+@import 'tw-animate-css';
+@import 'shadcn/tailwind.css';
+@plugin '@tailwindcss/typography';
+
+@custom-variant dark (&:is(.dark *));
+
+@theme inline {
+  --font-sans: var(--font-inter-tight), system-ui, sans-serif;
+  --font-mono: var(--font-space-mono), ui-monospace, monospace;
+  --color-ring: var(--ring);
+  --color-input: var(--input);
+  --color-border: var(--border);
+  --color-destructive: var(--destructive);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-accent: var(--accent);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-muted: var(--muted);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-secondary: var(--secondary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-primary: var(--primary);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-popover: var(--popover);
+  --color-card-foreground: var(--card-foreground);
+  --color-card: var(--card);
+  --color-foreground: var(--foreground);
+  --color-background: var(--background);
+  --radius-sm: calc(var(--radius) * 0.6);
+  --radius-md: calc(var(--radius) * 0.8);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) * 1.4);
+}
+
+:root {
+  color-scheme: light;
+  --background: #dce2de;
+  --foreground: #111413;
+  --card: #fbfbf8;
+  --card-foreground: #111413;
+  --popover: #fbfbf8;
+  --popover-foreground: #111413;
+  --primary: #d1126f;
+  --primary-foreground: #fbfbf8;
+  --secondary: #111413;
+  --secondary-foreground: #fbfbf8;
+  --muted: #c9d1cc;
+  --muted-foreground: #4c5751;
+  --accent: #d1126f;
+  --accent-foreground: #fbfbf8;
+  --destructive: #b3261e;
+  --border: #111413;
+  --input: #111413;
+  --ring: #d1126f;
+  --radius: 0.375rem;
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+  body {
+    @apply bg-background text-foreground font-sans;
+  }
+}
+
+.prose-buylo {
+  --tw-prose-body: var(--foreground);
+  --tw-prose-headings: var(--foreground);
+  --tw-prose-bold: var(--foreground);
+  --tw-prose-links: var(--foreground);
+  --tw-prose-bullets: var(--primary);
+  --tw-prose-counters: var(--muted-foreground);
+  --tw-prose-hr: var(--foreground);
+  --tw-prose-quotes: var(--foreground);
+  --tw-prose-quote-borders: var(--primary);
+}
+.prose-buylo :where(h2) {
+  font-weight: 800;
+  letter-spacing: -0.025em;
+  border-top: 1px dashed color-mix(in srgb, var(--foreground) 40%, transparent);
+  padding-top: 1.5em;
+}
+.prose-buylo :where(h3) {
+  font-weight: 800;
+  letter-spacing: -0.02em;
+}
+.prose-buylo :where(a) {
+  text-decoration-color: var(--primary);
+  text-decoration-thickness: 2px;
+  text-underline-offset: 3px;
+}
+.prose-buylo :where(a):hover {
+  color: var(--primary);
+}
+.prose-buylo :where(h2:last-of-type ~ ol) {
+  font-size: 0.875em;
+  color: var(--muted-foreground);
+}
+
+.highlight {
+  background: linear-gradient(transparent 58%, var(--primary) 58%);
+  padding: 0 0.05em;
+}
+
+.receipt-edges::before,
+.receipt-edges::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 12px;
+  background:
+    linear-gradient(135deg, var(--background) 6px, transparent 0) 0 0 / 12px 12px,
+    linear-gradient(-135deg, var(--background) 6px, transparent 0) 0 0 / 12px 12px;
+}
+.receipt-edges::before {
+  top: -1px;
+}
+.receipt-edges::after {
+  bottom: -1px;
+  transform: rotate(180deg);
+}
+
+.barcode {
+  background: repeating-linear-gradient(
+    90deg,
+    var(--foreground) 0 2px,
+    transparent 2px 4px,
+    var(--foreground) 4px 5px,
+    transparent 5px 9px,
+    var(--foreground) 9px 12px,
+    transparent 12px 14px
+  );
+}
+
+@keyframes receipt-print {
+  from {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes receipt-stamp {
+  from {
+    opacity: 0;
+    transform: scale(1.4);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+.animate-print {
+  opacity: 0;
+  animation: receipt-print 0.25s forwards;
+}
+.animate-stamp {
+  opacity: 0;
+  animation: receipt-stamp 0.4s cubic-bezier(0.2, 1.6, 0.4, 1) forwards;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-print,
+  .animate-stamp {
+    animation: none;
+    opacity: 1;
+  }
+}
