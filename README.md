@@ -61,8 +61,11 @@ python scripts/seed_open_coupons.py --download --sample-limit 10000 --dry-run --
 ```
 
 The script writes temporary snapshot and policy files under `/tmp` by default.
-Serving approved data after a redeploy still requires reviewed policy files in a
-durable path and `DATA_MODE=approved`.
+Serving approved data after a redeploy can use either reviewed policy files in a
+durable path with `APPROVED_POLICY_SOURCE=file`, or the active approved database
+snapshot with `APPROVED_POLICY_SOURCE=active_snapshot`. The database-backed
+policy path does not seed data at startup; it only allows merchants and sources
+already present in the active approved snapshot.
 
 ## License
 

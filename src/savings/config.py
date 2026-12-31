@@ -18,6 +18,7 @@ class Settings:
     source_policy_path: Path = Path("fixtures/source_policy.json")
     merchant_policy_path: Path = Path("fixtures/merchant_policy.json")
     aliases_path: Path = Path("fixtures/aliases.json")
+    approved_policy_source: str = "file"
     mcp_host: str = "127.0.0.1"
     port: int = 8000
     public_base_url: str | None = None
@@ -37,6 +38,9 @@ class Settings:
         data_mode = os.getenv("DATA_MODE", "fixture")
         if data_mode not in {"fixture", "approved"}:
             raise ConfigError("DATA_MODE must be fixture or approved")
+        approved_policy_source = os.getenv("APPROVED_POLICY_SOURCE", "file")
+        if approved_policy_source not in {"file", "active_snapshot"}:
+            raise ConfigError("APPROVED_POLICY_SOURCE must be file or active_snapshot")
 
         max_results = _int_env("MAX_RESULTS", 5)
         if not 1 <= max_results <= 10:
@@ -60,6 +64,7 @@ class Settings:
                 os.getenv("MERCHANT_POLICY_PATH", "fixtures/merchant_policy.json")
             ),
             aliases_path=Path(os.getenv("ALIASES_PATH", "fixtures/aliases.json")),
+            approved_policy_source=approved_policy_source,
             mcp_host=os.getenv("MCP_HOST", "127.0.0.1"),
             port=_int_env("PORT", 8000),
             public_base_url=public_base_url,

@@ -62,11 +62,21 @@ python -m savings.cli import-snapshot --path authorized-data/<snapshot> --revisi
 python -m savings.cli import-snapshot --path authorized-data/<snapshot> --revision <commit-sha> --mode approved --activate
 ```
 
-After activation, set the web service variables to approved mode and reviewed
-policy files, then redeploy:
+After activation, set the web service variables to approved mode and either
+reviewed policy files or the active-snapshot policy source, then redeploy:
 
 ```sh
 DATA_MODE=approved
+APPROVED_POLICY_SOURCE=active_snapshot
+```
+
+`APPROVED_POLICY_SOURCE=active_snapshot` derives the serving allowlist from the
+currently active approved DB snapshot. It does not import data, activate
+snapshots or mutate the database during startup. To serve from durable reviewed
+files instead, keep the default policy source and set:
+
+```sh
+APPROVED_POLICY_SOURCE=file
 SOURCE_POLICY_PATH=<reviewed source policy path>
 MERCHANT_POLICY_PATH=<reviewed merchant policy path>
 ALIASES_PATH=<reviewed aliases path>

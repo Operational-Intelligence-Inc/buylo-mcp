@@ -144,11 +144,83 @@ def load_policies(
     )
 
 
+def load_active_snapshot_policies(*, conn: Any, snapshot_id: int) -> Policies:
+    """Build a runtime policy from the already-active approved snapshot.
+
+    This is for production smoke serving where a separate generated policy file is
+    too large and not durable. It does not import data or change activation state.
+    """
+    source_rows = conn.execute(
+        """
+        SELECT DISTINCT source_id
+          FROM coupon c
+          CROSS JOIN unnest(c.source_ids) AS source_id
+         WHERE c.snapshot_id = %s
+         ORDER BY source_id
+        """,
+        (snapshot_id,),
+    ).fetchall()
+    merchant_rows = conn.execute(
+        """
+        SELECT DISTINCT m.domain, m.display_name
+          FROM coupon c
+          JOIN merchant m ON m.id = c.merchant_id
+         WHERE c.snapshot_id = %s
+         ORDER BY m.domain
+        """,
+        (snapshot_id,),
+    ).fetchall()
+
+    sources = {
+        str(cast(dict[str, Any], row)["source_id"]): SourceRule(
+            source_id=str(cast(dict[str, Any], row)["source_id"]),
+            status="approved",
+            evidence=f"active approved database snapshot {snapshot_id}",
+            scope=("storage", "display", "derived_fields"),
+            approver="operator-approved-runtime",
+            effective_date="active_snapshot",
+        )
+        for row in source_rows
+    }
+    merchants = {
+        str(cast(dict[str, Any], row)["domain"]): MerchantRule(
+            domain=str(cast(dict[str, Any], row)["domain"]),
+            name=str(cast(dict[str, Any], row)["display_name"]),
+            homepage_url=f"https://{cast(dict[str, Any], row)['domain']}",
+            status="approved",
+            categories=("physical goods",),
+            regions=("unknown",),
+            review_reference=f"active approved database snapshot {snapshot_id}",
+        )
+        for row in merchant_rows
+    }
+    if not sources or not merchants:
+        raise PolicyError(f"active snapshot {snapshot_id} has no servable policy rows")
+
+    source_policy_sha256 = _digest_items(sorted(sources))
+    merchant_policy_sha256 = _digest_items(sorted(merchants))
+    return Policies(
+        sources=sources,
+        merchants=merchants,
+        aliases={},
+        source_policy_sha256=source_policy_sha256,
+        merchant_policy_sha256=merchant_policy_sha256,
+    )
+
+
 def sha256_file(path: Path) -> str:
     digest = hashlib.sha256()
     with path.open("rb") as handle:
         for chunk in iter(lambda: handle.read(1024 * 1024), b""):
             digest.update(chunk)
+    return digest.hexdigest()
+
+
+def _digest_items(items: list[str]) -> str:
+    digest = hashlib.sha256()
+    for item in items:
+        digest.update(item.encode("utf-8"))
+        digest.update(b"\0")
     return digest.hexdigest()
 
 

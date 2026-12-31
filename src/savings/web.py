@@ -13,7 +13,7 @@ from .config import Settings
 from .db import connect
 from .domain import FindCouponsInput
 from .mcp_server import build_mcp
-from .policy import load_policies
+from .policy import PolicyError, load_active_snapshot_policies, load_policies
 from .repository import PostgresRepository
 from .service import find_coupons
 
@@ -40,13 +40,15 @@ def create_app(settings: Settings) -> Starlette:
 
     async def readyz(_: Any) -> JSONResponse:
         try:
-            policies = _load_runtime_policies(settings)
             with connect(settings.serving_database_url) as conn:
-                snapshot = PostgresRepository(conn).active_snapshot(settings.data_mode)
+                repo = PostgresRepository(conn)
+                snapshot = repo.active_snapshot(settings.data_mode)
             if snapshot is None:
                 return JSONResponse(
                     {"ready": False, "reason": "no_active_snapshot"}, status_code=503
                 )
+            with connect(settings.serving_database_url) as conn:
+                policies = _load_runtime_policies(settings, conn, snapshot.id)
             return JSONResponse(
                 {
                     "ready": True,
@@ -124,11 +126,15 @@ def create_app(settings: Settings) -> Starlette:
 
 def run_lookup(settings: Settings, payload: dict[str, Any]) -> dict[str, Any]:
     args = FindCouponsInput.model_validate(payload)
-    policies = _load_runtime_policies(settings)
     with connect(settings.serving_database_url) as conn:
+        repo = PostgresRepository(conn)
+        snapshot = repo.active_snapshot(settings.data_mode)
+        if snapshot is None:
+            raise PolicyError(f"no active {settings.data_mode} snapshot")
+        policies = _load_runtime_policies(settings, conn, snapshot.id)
         output = find_coupons(
             args=args,
-            repo=PostgresRepository(conn),
+            repo=repo,
             policies=policies,
             data_mode=settings.data_mode,
             as_of=date.today(),
@@ -139,7 +145,9 @@ def run_lookup(settings: Settings, payload: dict[str, Any]) -> dict[str, Any]:
     return output.model_dump(mode="json")
 
 
-def _load_runtime_policies(settings: Settings) -> Any:
+def _load_runtime_policies(settings: Settings, conn: Any, snapshot_id: int) -> Any:
+    if settings.data_mode == "approved" and settings.approved_policy_source == "active_snapshot":
+        return load_active_snapshot_policies(conn=conn, snapshot_id=snapshot_id)
     return load_policies(
         source_policy_path=settings.source_policy_path,
         merchant_policy_path=settings.merchant_policy_path,
