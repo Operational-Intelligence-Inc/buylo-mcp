@@ -8,6 +8,16 @@ const nextConfig = {
   images: {
     unoptimized: true,
   },
+  async redirects() {
+    return [
+      {
+        source: '/:path*',
+        has: [{ type: 'host', value: 'getbuylo.com' }],
+        destination: 'https://www.getbuylo.com/:path*',
+        permanent: true,
+      },
+    ]
+  },
   async rewrites() {
     return [
       // Instructions an AI agent follows to install BuyLo; served by the backend.
