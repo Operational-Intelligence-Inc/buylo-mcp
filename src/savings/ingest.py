@@ -12,7 +12,12 @@ from typing import Any, cast
 from psycopg import Connection
 
 from .domain import CouponRecord
-from .normalize import clean_description, normalize_code, normalize_domain
+from .normalize import (
+    clean_description,
+    merchant_aliases_for_domain,
+    normalize_code,
+    normalize_domain,
+)
 from .policy import Policies, load_policies, sha256_file
 
 
@@ -344,10 +349,16 @@ def _load_records(
 
     alias_rows = [
         (alias, merchant_ids[domain])
+        for domain in domains
+        for alias in merchant_aliases_for_domain(domain)
+        if domain in merchant_ids
+    ]
+    alias_rows.extend(
+        (alias, merchant_ids[domain])
         for alias, alias_domains in policies.aliases.items()
         for domain in alias_domains
         if domain in merchant_ids
-    ]
+    )
     if alias_rows:
         with conn.cursor() as cur:
             cur.executemany(

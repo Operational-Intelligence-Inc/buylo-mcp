@@ -1,8 +1,9 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
+from typing import Any
 
-from .normalize import NormalizationError, normalize_alias, normalize_domain
+from .normalize import NormalizationError, compact_alias, normalize_alias, normalize_domain
 from .policy import Policies
 from .repository import Repository
 
@@ -54,20 +55,23 @@ def resolve_merchant(
             requested=requested, resolution="not_found", reason="merchant_not_found"
         )
 
-    matches = [
+    aliases = _candidate_aliases(alias)
+    matches = _dedupe_matches(
         (domain, name)
-        for domain, name in repo.aliases_for(alias)
+        for candidate in aliases
+        for domain, name in repo.aliases_for(candidate)
         if policies.merchant_allowed(domain)
-    ]
+    )
     if not matches:
-        policy_domains = policies.aliases.get(alias, ())
-        if policy_domains:
-            approved = [
+        approved: list[tuple[str, str]] = []
+        for candidate in aliases:
+            policy_domains = policies.aliases.get(candidate, ())
+            approved.extend(
                 (domain, policies.merchants[domain].name)
                 for domain in policy_domains
                 if policies.merchant_allowed(domain)
-            ]
-            matches = approved
+            )
+        matches = _dedupe_matches(approved)
     if len(matches) > 1:
         return ResolvedMerchant(
             requested=requested,
@@ -94,3 +98,17 @@ def resolve_merchant(
         domain=domain,
         name=name,
     )
+
+
+def _candidate_aliases(alias: str) -> tuple[str, ...]:
+    compact = compact_alias(alias)
+    if compact == alias:
+        return (alias,)
+    return (alias, compact)
+
+
+def _dedupe_matches(matches: Any) -> list[tuple[str, str]]:
+    deduped: dict[str, str] = {}
+    for domain, name in matches:
+        deduped.setdefault(domain, name)
+    return sorted(deduped.items(), key=lambda item: (item[1], item[0]))

@@ -65,6 +65,21 @@ def normalize_alias(value: str) -> str:
     return cleaned
 
 
+def compact_alias(value: str) -> str:
+    return normalize_alias(value).replace(" ", "")
+
+
+def merchant_aliases_for_domain(domain: str) -> set[str]:
+    stem = domain.split(".", 1)[0]
+    aliases = {normalize_alias(stem), compact_alias(stem)}
+    aliases.update(_CURATED_ALIASES.get(domain, ()))
+    return {alias for alias in aliases if alias}
+
+
+def display_name_for_domain(domain: str) -> str:
+    return _CURATED_DISPLAY_NAMES.get(domain, domain)
+
+
 def normalize_code(value: str) -> tuple[str, str]:
     code = value.strip()
     if not code or len(code) > 128:
@@ -87,3 +102,16 @@ def clean_description(value: str | None, *, max_len: int = 1000) -> str | None:
     if any(token in text.casefold() for token in unsafe):
         return None
     return text[:max_len]
+
+
+_CURATED_ALIASES = {
+    "bestbuy.com": ("best buy",),
+    "nike.com": ("nike",),
+    "target.com": ("target",),
+}
+
+_CURATED_DISPLAY_NAMES = {
+    "bestbuy.com": "Best Buy",
+    "nike.com": "Nike",
+    "target.com": "Target",
+}

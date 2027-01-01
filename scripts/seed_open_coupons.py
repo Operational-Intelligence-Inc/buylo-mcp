@@ -10,7 +10,7 @@ from typing import Any
 
 from savings.db import connect
 from savings.ingest import import_snapshot
-from savings.normalize import normalize_domain
+from savings.normalize import display_name_for_domain, merchant_aliases_for_domain, normalize_domain
 
 DEFAULT_COMMIT = "36cdecc6a3ac435370c1316cf4a96a56b34cd48e"
 DEFAULT_DATA_PATH = Path("/tmp/open-coupons-data")
@@ -165,6 +165,7 @@ def _write_policies(
     }
 
     merchants = {}
+    aliases: dict[str, set[str]] = {}
     invalid_domains = []
     for index in range(int(manifest["shards"])):
         shard = _load_json(snapshot_path / "shards" / f"{index}.json")
@@ -175,13 +176,15 @@ def _write_policies(
                 invalid_domains.append(raw_domain)
                 continue
             merchants[domain] = {
-                "name": domain,
+                "name": display_name_for_domain(domain),
                 "homepage_url": f"https://{domain}",
                 "status": "approved",
                 "categories": ["physical goods"],
                 "regions": ["unknown"],
                 "review_reference": "operator-generated policy; not human-reviewed",
             }
+            for alias in merchant_aliases_for_domain(domain):
+                aliases.setdefault(alias, set()).add(domain)
 
     policy_path.mkdir(parents=True, exist_ok=True)
     (policy_path / "source_policy.json").write_text(
@@ -192,10 +195,19 @@ def _write_policies(
         json.dumps({"merchants": dict(sorted(merchants.items()))}, sort_keys=True, indent=2) + "\n",
         encoding="utf-8",
     )
-    (policy_path / "aliases.json").write_text('{"aliases": {}}\n', encoding="utf-8")
+    (policy_path / "aliases.json").write_text(
+        json.dumps(
+            {"aliases": {alias: sorted(domains) for alias, domains in sorted(aliases.items())}},
+            sort_keys=True,
+            indent=2,
+        )
+        + "\n",
+        encoding="utf-8",
+    )
     return {
         "sources": len(source_policy["sources"]),
         "merchants": len(merchants),
+        "aliases": len(aliases),
         "invalid_domains": sorted(set(invalid_domains)),
         "policy_path": str(policy_path),
     }
