@@ -32,6 +32,7 @@ class Settings:
     log_level: str = "INFO"
     analytics_enabled: bool = True
     analytics_database_url: str | None = None
+    ops_token: str | None = None
 
     @classmethod
     def from_env(cls) -> Settings:
@@ -80,6 +81,7 @@ class Settings:
             log_level=os.getenv("LOG_LEVEL", "INFO"),
             analytics_enabled=_bool_env("ANALYTICS_ENABLED", True),
             analytics_database_url=os.getenv("ANALYTICS_DATABASE_URL", database_url),
+            ops_token=os.getenv("OPS_TOKEN") or None,
         )
 
 

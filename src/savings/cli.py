@@ -10,6 +10,7 @@ from .config import ConfigError, Settings
 from .db import connect, migrate
 from .ingest import activate_snapshot, add_import_args, import_snapshot
 from .repository import PostgresRepository
+from .telemetry import analytics_summary
 from .web import create_app
 
 
@@ -26,6 +27,9 @@ def main(argv: list[str] | None = None) -> int:
     rollback_parser = sub.add_parser("rollback")
     rollback_parser.add_argument("--snapshot-id", type=int, required=True)
     rollback_parser.add_argument("--mode", choices=["fixture", "approved"], required=True)
+    analytics_parser = sub.add_parser("analytics")
+    analytics_parser.add_argument("--days", type=int, default=7)
+    analytics_parser.add_argument("--top-limit", type=int, default=20)
     sub.add_parser("serve")
 
     args = parser.parse_args(argv)
@@ -73,6 +77,15 @@ def main(argv: list[str] | None = None) -> int:
             with connect(settings.database_url) as conn, conn.transaction():
                 activate_snapshot(conn, snapshot_id=args.snapshot_id, mode=args.mode)
             print(json.dumps({"activated": args.snapshot_id, "mode": args.mode}))
+            return 0
+        if args.command == "analytics":
+            with connect(settings.analytics_database_url or settings.database_url) as conn:
+                analytics_result = analytics_summary(
+                    conn=conn,
+                    days=args.days,
+                    top_limit=args.top_limit,
+                )
+            print(json.dumps(analytics_result, sort_keys=True))
             return 0
         if args.command == "serve":
             uvicorn.run(

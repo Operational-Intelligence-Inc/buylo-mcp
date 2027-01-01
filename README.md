@@ -160,6 +160,15 @@ self-hosted server sends none of it to us.
 Set `ANALYTICS_DATABASE_URL` to a writer connection if the server uses a
 read-only database role. If it is unset, it defaults to `DATABASE_URL`.
 
+Operators can view daily call, error and empty-result counts from the database:
+
+```sh
+uv run python -m savings.cli analytics --days 7
+```
+
+Set `OPS_TOKEN` to enable the protected `GET /ops/analytics` endpoint for
+monitoring. Without `OPS_TOKEN`, that endpoint returns 404.
+
 Web server access logs are separate from analytics and include the connecting IP
 address. The hosted service is covered by the
 [BuyLo privacy policy](https://www.getbuylo.com/privacy). If you host BuyLo for

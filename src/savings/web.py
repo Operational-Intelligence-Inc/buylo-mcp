@@ -5,6 +5,7 @@ from datetime import date
 from typing import Any
 
 from starlette.applications import Starlette
+from starlette.requests import Request
 from starlette.responses import JSONResponse, PlainTextResponse, RedirectResponse
 from starlette.routing import BaseRoute, Mount, Route
 
@@ -16,7 +17,7 @@ from .mcp_server import build_mcp
 from .policy import PolicyError, load_active_snapshot_policies, load_policies
 from .repository import PostgresRepository
 from .service import find_coupons
-from .telemetry import record_coupon_query
+from .telemetry import Timer, analytics_summary, record_coupon_query, record_coupon_query_error
 
 SUPPORT_URL = "https://www.getbuylo.com/contact"
 PRIVACY_URL = "https://www.getbuylo.com/privacy"
@@ -96,6 +97,22 @@ def create_app(settings: Settings) -> Starlette:
     async def support(_: Any) -> RedirectResponse:
         return RedirectResponse(SUPPORT_URL)
 
+    async def ops_analytics(request: Request) -> JSONResponse:
+        if settings.ops_token is None:
+            return JSONResponse({"error": "not_found"}, status_code=404)
+        if request.headers.get("authorization") != f"Bearer {settings.ops_token}":
+            return JSONResponse({"error": "forbidden"}, status_code=403)
+        try:
+            days = int(request.query_params.get("days", "7"))
+            top_limit = int(request.query_params.get("top_limit", "20"))
+        except ValueError:
+            return JSONResponse({"error": "invalid_query"}, status_code=400)
+        try:
+            with connect(settings.analytics_database_url or settings.database_url) as conn:
+                return JSONResponse(analytics_summary(conn=conn, days=days, top_limit=top_limit))
+        except Exception as exc:  # noqa: BLE001 - ops endpoint must stay redacted.
+            return JSONResponse({"error": type(exc).__name__}, status_code=503)
+
     async def agent_setup(_: Any) -> PlainTextResponse:
         # text/plain, not text/markdown: some AI fetchers refuse markdown.
         headers = {"X-Content-Type-Options": "nosniff"}
@@ -116,6 +133,7 @@ def create_app(settings: Settings) -> Starlette:
         Route("/status", status),
         Route("/privacy", privacy),
         Route("/support", support),
+        Route("/ops/analytics", ops_analytics),
         Route("/agent-setup/prompt.md", agent_setup),
     ]
     routes.append(Mount("/", app=mcp_app))
@@ -123,35 +141,91 @@ def create_app(settings: Settings) -> Starlette:
 
 
 def run_lookup(settings: Settings, payload: dict[str, Any]) -> dict[str, Any]:
-    args = FindCouponsInput.model_validate(payload)
-    with connect(settings.serving_database_url) as conn:
-        repo = PostgresRepository(conn)
-        snapshot = repo.active_snapshot(settings.data_mode)
-        if snapshot is None:
-            raise PolicyError(f"no active {settings.data_mode} snapshot")
-        policies = _load_runtime_policies(settings, conn, snapshot.id)
-        output = find_coupons(
-            args=args,
-            repo=repo,
-            policies=policies,
-            data_mode=settings.data_mode,
-            as_of=date.today(),
-            fresh_days=settings.fresh_days,
-            max_age_days=settings.max_age_days,
-            default_limit=settings.max_results,
+    timer = Timer()
+    snapshot_id: int | None = None
+    try:
+        args = FindCouponsInput.model_validate(payload)
+        with connect(settings.serving_database_url) as conn:
+            repo = PostgresRepository(conn)
+            snapshot = repo.active_snapshot(settings.data_mode)
+            if snapshot is None:
+                raise PolicyError(f"no active {settings.data_mode} snapshot")
+            snapshot_id = snapshot.id
+            policies = _load_runtime_policies(settings, conn, snapshot.id)
+            output = find_coupons(
+                args=args,
+                repo=repo,
+                policies=policies,
+                data_mode=settings.data_mode,
+                as_of=date.today(),
+                fresh_days=settings.fresh_days,
+                max_age_days=settings.max_age_days,
+                default_limit=settings.max_results,
+            )
+    except Exception as exc:
+        _record_lookup_error(
+            settings=settings,
+            payload=payload,
+            snapshot_id=snapshot_id,
+            duration_ms=round(timer.ms()),
+            error_type=type(exc).__name__,
         )
-    if settings.analytics_enabled and settings.analytics_database_url:
-        try:
-            with connect(settings.analytics_database_url) as conn:
-                record_coupon_query(
-                    conn=conn,
-                    args=args,
-                    output=output,
-                    snapshot_id=snapshot.id,
-                )
-        except Exception:  # noqa: S110 - analytics must not break user requests.
-            pass
+        raise
+    _record_lookup_success(
+        settings=settings,
+        args=args,
+        output=output,
+        snapshot_id=snapshot_id,
+        duration_ms=round(timer.ms()),
+    )
     return output.model_dump(mode="json")
+
+
+def _record_lookup_success(
+    *,
+    settings: Settings,
+    args: FindCouponsInput,
+    output: Any,
+    snapshot_id: int | None,
+    duration_ms: int,
+) -> None:
+    if not settings.analytics_enabled or not settings.analytics_database_url:
+        return
+    try:
+        with connect(settings.analytics_database_url) as conn:
+            record_coupon_query(
+                conn=conn,
+                args=args,
+                output=output,
+                snapshot_id=snapshot_id,
+                duration_ms=duration_ms,
+            )
+    except Exception:  # noqa: S110 - analytics must not break user requests.
+        pass
+
+
+def _record_lookup_error(
+    *,
+    settings: Settings,
+    payload: dict[str, Any],
+    snapshot_id: int | None,
+    duration_ms: int,
+    error_type: str,
+) -> None:
+    if not settings.analytics_enabled or not settings.analytics_database_url:
+        return
+    try:
+        with connect(settings.analytics_database_url) as conn:
+            record_coupon_query_error(
+                conn=conn,
+                payload=payload,
+                data_mode=settings.data_mode,
+                snapshot_id=snapshot_id,
+                duration_ms=duration_ms,
+                error_type=error_type,
+            )
+    except Exception:  # noqa: S110 - analytics must not break user requests.
+        pass
 
 
 def _load_runtime_policies(settings: Settings, conn: Any, snapshot_id: int) -> Any:

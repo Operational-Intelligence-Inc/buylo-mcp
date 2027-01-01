@@ -16,12 +16,16 @@ to `coupon_query_event` and `coupon_query_merchant` in the server's own database
   characters, plus the matched store name and domain
 - product category and country, if provided
 - match reason and offer counts
+- lookup duration and redacted exception type for failed calls
 
 It does not store prompts, IP addresses, user or conversation IDs, coupon codes,
 offer descriptions or full tool results. The requested store is saved as the
 assistant sent it, so it can contain whatever text the assistant put there.
 
 The code does not delete analytics rows automatically.
+
+Operators can read aggregate analytics with `savings analytics` or the protected
+`/ops/analytics` endpoint when `OPS_TOKEN` is configured.
 
 ## Logs
 

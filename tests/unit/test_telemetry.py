@@ -2,12 +2,15 @@ from datetime import date
 from typing import Any
 
 from savings.domain import FindCouponsInput, FindCouponsOutput, MerchantResult, Offer
-from savings.telemetry import record_coupon_query
+from savings.telemetry import analytics_summary, record_coupon_query, record_coupon_query_error
 
 
 class _Row:
     def fetchone(self) -> dict[str, int]:
         return {"id": 123}
+
+    def fetchall(self) -> list[dict[str, Any]]:
+        return []
 
 
 class _Conn:
@@ -71,12 +74,12 @@ def test_record_coupon_query_stores_bounded_analytics_only() -> None:
         ],
     )
 
-    record_coupon_query(conn=conn, args=args, output=output, snapshot_id=4)
+    record_coupon_query(conn=conn, args=args, output=output, snapshot_id=4, duration_ms=42)
 
     event_params = conn.executed[0][1]
     merchant_params = conn.many[0][1][0]
     combined = repr(event_params) + repr(merchant_params)
-    assert event_params == ("approved", 4, "ok", "running shoes private", "US", 1, 1)
+    assert event_params == ("approved", 4, "ok", "running shoes private", "US", 1, 1, 42)
     assert merchant_params == (
         123,
         0,
@@ -89,3 +92,56 @@ def test_record_coupon_query_stores_bounded_analytics_only() -> None:
     )
     assert "SECRET_CODE_SHOULD_NOT_BE_LOGGED" not in combined
     assert "description should not be logged" not in combined
+
+
+def test_record_coupon_query_error_stores_redacted_failure() -> None:
+    conn = _Conn()
+
+    record_coupon_query_error(
+        conn=conn,
+        payload={
+            "merchants": ["<script>Nike</script>", 123, "Target"],
+            "product_category": "shoes<script>",
+            "country": "US",
+        },
+        data_mode="approved",
+        snapshot_id=4,
+        duration_ms=17,
+        error_type="PolicyError",
+    )
+
+    event_params = conn.executed[0][1]
+    merchant_rows = conn.many[0][1]
+    assert event_params == (
+        "approved",
+        4,
+        "error",
+        "shoes script",
+        "US",
+        2,
+        17,
+        "PolicyError",
+    )
+    assert merchant_rows == [
+        (123, 0, "script Nike /script", "error", None, None, "PolicyError", 0),
+        (123, 1, "Target", "error", None, None, "PolicyError", 0),
+    ]
+
+
+def test_analytics_summary_bounds_and_serializes_rows() -> None:
+    class SummaryConn:
+        def __init__(self) -> None:
+            self.params: list[tuple[Any, ...]] = []
+
+        def execute(self, sql: str, params: tuple[Any, ...]) -> _Row:
+            self.params.append(params)
+            if "top_no_code_requests" in sql:
+                return _Row()
+            return _Row()
+
+    conn = SummaryConn()
+
+    summary = analytics_summary(conn=conn, days=900, top_limit=500)
+
+    assert summary == {"window_days": 90, "daily": [], "top_no_code_requests": []}
+    assert conn.params == [(90,), (90, 100)]

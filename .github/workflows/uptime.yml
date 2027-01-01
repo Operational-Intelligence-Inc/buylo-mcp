@@ -1,0 +1,131 @@
+name: uptime
+
+on:
+  schedule:
+    - cron: "*/10 * * * *"
+  workflow_dispatch:
+    inputs:
+      readyz_url:
+        description: "URL to check"
+        required: false
+        default: "https://mcp.getbuylo.com/readyz"
+      ops_analytics_url:
+        description: "Protected analytics URL to check"
+        required: false
+        default: "https://mcp.getbuylo.com/ops/analytics?days=1"
+      create_alert_issue:
+        description: "Create or update the GitHub ops-alert issue on failure"
+        required: false
+        default: "true"
+
+permissions:
+  contents: read
+  issues: write
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    env:
+      READYZ_URL: ${{ inputs.readyz_url || 'https://mcp.getbuylo.com/readyz' }}
+      OPS_ANALYTICS_URL: ${{ inputs.ops_analytics_url || 'https://mcp.getbuylo.com/ops/analytics?days=1' }}
+      CREATE_ALERT_ISSUE: ${{ inputs.create_alert_issue || 'true' }}
+      OPS_TOKEN: ${{ secrets.OPS_TOKEN }}
+      ALERT_GITHUB_ASSIGNEES: ${{ vars.ALERT_GITHUB_ASSIGNEES }}
+      OPS_ALERT_TITLE: "[ops-alert] BuyLo production monitoring is failing"
+    steps:
+      - uses: actions/checkout@v4
+
+      - id: readyz
+        name: Check /readyz
+        continue-on-error: true
+        run: python scripts/check_readyz.py --url "$READYZ_URL" --timeout 10
+
+      - id: analytics
+        name: Check error rate
+        if: env.OPS_TOKEN != ''
+        continue-on-error: true
+        run: >
+          python scripts/check_ops_analytics.py
+          --url "$OPS_ANALYTICS_URL"
+          --token "$OPS_TOKEN"
+          --max-error-rate 0.05
+          --min-calls 20
+          --timeout 10
+
+      - name: Open or close alert issue
+        if: env.CREATE_ALERT_ISSUE == 'true'
+        uses: actions/github-script@v8
+        env:
+          READYZ_OUTCOME: ${{ steps.readyz.outcome }}
+          ANALYTICS_OUTCOME: ${{ steps.analytics.outcome || 'skipped' }}
+        with:
+          script: |
+            const title = process.env.OPS_ALERT_TITLE;
+            const failures = [];
+            if (process.env.READYZ_OUTCOME !== 'success') {
+              failures.push(`readyz=${process.env.READYZ_OUTCOME}`);
+            }
+            if (process.env.ANALYTICS_OUTCOME === 'failure') {
+              failures.push(`analytics=${process.env.ANALYTICS_OUTCOME}`);
+            }
+
+            const {owner, repo} = context.repo;
+            const query = `repo:${owner}/${repo} is:issue in:title "${title}"`;
+            const search = await github.rest.search.issuesAndPullRequests({q: query});
+            const openIssue = search.data.items.find(
+              (issue) => issue.title === title && issue.state === 'open',
+            );
+
+            if (failures.length === 0) {
+              if (openIssue) {
+                await github.rest.issues.createComment({
+                  owner,
+                  repo,
+                  issue_number: openIssue.number,
+                  body: `Monitoring recovered in run ${context.runId}.`,
+                });
+                await github.rest.issues.update({
+                  owner,
+                  repo,
+                  issue_number: openIssue.number,
+                  state: 'closed',
+                  state_reason: 'completed',
+                });
+              }
+              return;
+            }
+
+            const body = [
+              'Production monitoring detected a failure.',
+              '',
+              `- Run: ${context.serverUrl}/${owner}/${repo}/actions/runs/${context.runId}`,
+              `- Failures: ${failures.join(', ')}`,
+              `- readyz URL: ${process.env.READYZ_URL}`,
+              `- analytics check: ${process.env.ANALYTICS_OUTCOME}`,
+              '',
+              'Check Railway service health, `/readyz`, `/status`, recent deploys, and analytics error rate.',
+            ].join('\n');
+
+            if (openIssue) {
+              await github.rest.issues.createComment({
+                owner,
+                repo,
+                issue_number: openIssue.number,
+                body,
+              });
+              return;
+            }
+
+            const assignees = (process.env.ALERT_GITHUB_ASSIGNEES || '')
+              .split(',')
+              .map((value) => value.trim())
+              .filter(Boolean);
+            const params = {owner, repo, title, body};
+            if (assignees.length > 0) {
+              params.assignees = assignees;
+            }
+            await github.rest.issues.create(params);
+
+      - name: Fail monitoring workflow
+        if: steps.readyz.outcome != 'success' || steps.analytics.outcome == 'failure'
+        run: exit 1

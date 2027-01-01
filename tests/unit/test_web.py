@@ -71,3 +71,64 @@ def test_status_returns_active_snapshot_counts(monkeypatch: Any) -> None:
             "imported_codes": 718272,
         }
     }
+
+
+def test_ops_analytics_requires_configured_token() -> None:
+    settings = Settings(
+        database_url="postgresql://unused",
+        serving_database_url="postgresql://unused",
+    )
+
+    response = TestClient(create_app(settings)).get("/ops/analytics")
+
+    assert response.status_code == 404
+
+
+def test_ops_analytics_returns_summary_for_valid_token(monkeypatch: Any) -> None:
+    settings = Settings(
+        database_url="postgresql://unused",
+        serving_database_url="postgresql://unused",
+        analytics_database_url="postgresql://analytics",
+        ops_token="secret",
+    )
+
+    @contextmanager
+    def fake_connect(url: str) -> Any:
+        assert url == "postgresql://analytics"
+        yield object()
+
+    def fake_summary(*, conn: object, days: int, top_limit: int) -> dict[str, Any]:
+        assert conn is not None
+        assert days == 3
+        assert top_limit == 4
+        return {
+            "window_days": 3,
+            "daily": [{"day": "2027-01-01", "calls": 2, "errors": 0}],
+            "top_no_code_requests": [],
+        }
+
+    monkeypatch.setattr("savings.web.connect", fake_connect)
+    monkeypatch.setattr("savings.web.analytics_summary", fake_summary)
+
+    response = TestClient(create_app(settings)).get(
+        "/ops/analytics?days=3&top_limit=4",
+        headers={"Authorization": "Bearer secret"},
+    )
+
+    assert response.status_code == 200
+    assert response.json()["daily"][0]["calls"] == 2
+
+
+def test_ops_analytics_rejects_bad_token() -> None:
+    settings = Settings(
+        database_url="postgresql://unused",
+        serving_database_url="postgresql://unused",
+        ops_token="secret",
+    )
+
+    response = TestClient(create_app(settings)).get(
+        "/ops/analytics",
+        headers={"Authorization": "Bearer wrong"},
+    )
+
+    assert response.status_code == 403
