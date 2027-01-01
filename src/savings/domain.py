@@ -9,6 +9,15 @@ DataMode = Literal["fixture", "approved"]
 Status = Literal["ok", "partial", "no_results", "needs_clarification", "out_of_scope"]
 Resolution = Literal["matched", "ambiguous", "not_found", "out_of_scope"]
 Freshness = Literal["recently_observed", "stale_unverified"]
+ReportOutcome = Literal["worked", "failed"]
+ReportReason = Literal[
+    "no_active_snapshot",
+    "merchant_not_found",
+    "ambiguous_merchant",
+    "merchant_policy",
+    "code_not_found",
+    "backend_unavailable",
+]
 
 
 class FindCouponsInput(BaseModel):
@@ -62,6 +71,22 @@ class FindCouponsOutput(BaseModel):
     dataset_generated_on: date | None
     as_of: date
     merchants: list[MerchantResult]
+    notice: str
+
+
+class ReportResultInput(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    merchant: str = Field(min_length=1, max_length=253)
+    code: str = Field(min_length=1, max_length=128)
+    outcome: ReportOutcome
+
+
+class ReportResultOutput(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    recorded: bool
+    reason: ReportReason | None
     notice: str
 
 

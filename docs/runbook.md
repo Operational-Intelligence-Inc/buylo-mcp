@@ -138,6 +138,11 @@ merchant information, offer counts and redacted error type; they do not store
 prompts, coupon codes, offer descriptions, user IDs, conversation IDs or IP
 addresses.
 
+Each successful `report_result` call increments `coupon_report_daily` by mode,
+merchant, normalized known code key and day. These counts are aggregate feedback
+only; they do not affect ranking yet and should not be treated as validated
+redemption data.
+
 From production Railway SSH:
 
 ```sh

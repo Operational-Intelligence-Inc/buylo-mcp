@@ -15,14 +15,14 @@ const ITEMS = [
   },
   {
     title: 'Built for agents',
-    body: 'One read-only tool, find_coupons. Simple enough for any assistant that supports MCP.',
+    body: 'Two small tools: find_coupons for lookup, and report_result for aggregate worked/failed feedback after you try a code.',
   },
   {
     title: 'Open source, nothing hidden',
     body: (
       <>
-        The BuyLo MCP server is public and MIT licensed. Read exactly what find_coupons does, see how codes are
-        ranked, or host it yourself.{' '}
+        The BuyLo MCP server is public and MIT licensed. Read exactly what the tools do, see how codes are ranked,
+        or host it yourself.{' '}
         <a
           href={GITHUB_URL}
           target="_blank"

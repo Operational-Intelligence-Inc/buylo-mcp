@@ -13,6 +13,18 @@ class Repository(Protocol):
     def aliases_for(self, alias_normalized: str) -> list[tuple[str, str]]: ...
     def merchant_by_domain(self, domain: str) -> tuple[int, str] | None: ...
     def coupons_for_merchant(self, snapshot_id: int, merchant_id: int) -> list[CouponRecord]: ...
+    def coupon_for_code(
+        self, snapshot_id: int, merchant_id: int, code_key: str
+    ) -> CouponRecord | None: ...
+    def record_coupon_report(
+        self,
+        *,
+        mode: str,
+        merchant_id: int,
+        code_key: str,
+        reported_on: date,
+        worked: bool,
+    ) -> None: ...
 
 
 class PostgresRepository:
@@ -96,6 +108,61 @@ class PostgresRepository:
             for row in rows
         ]
 
+    def coupon_for_code(
+        self, snapshot_id: int, merchant_id: int, code_key: str
+    ) -> CouponRecord | None:
+        row = self.conn.execute(
+            """
+            SELECT m.domain AS merchant_domain,
+                   m.display_name AS merchant_name,
+                   c.code, c.code_key, c.description, c.source_ids,
+                   c.last_seen, c.expires_on, c.verification_status
+              FROM coupon c
+              JOIN merchant m ON m.id = c.merchant_id
+             WHERE c.snapshot_id = %s
+               AND c.merchant_id = %s
+               AND c.code_key = %s
+             LIMIT 1
+            """,
+            (snapshot_id, merchant_id, code_key),
+        ).fetchone()
+        if not row:
+            return None
+        row_map = cast(dict[str, Any], row)
+        return CouponRecord(
+            merchant_domain=row_map["merchant_domain"],
+            merchant_name=row_map["merchant_name"],
+            homepage_url=None,
+            code=row_map["code"],
+            code_key=row_map["code_key"],
+            description=row_map["description"],
+            source_ids=list(row_map["source_ids"]),
+            last_seen=row_map["last_seen"],
+            expires_on=row_map["expires_on"],
+            verification_status=row_map["verification_status"],
+        )
+
+    def record_coupon_report(
+        self,
+        *,
+        mode: str,
+        merchant_id: int,
+        code_key: str,
+        reported_on: date,
+        worked: bool,
+    ) -> None:
+        self.conn.execute(
+            """
+            INSERT INTO coupon_report_daily AS r
+              (mode, merchant_id, code_key, reported_on, worked_count, failed_count)
+            VALUES (%s, %s, %s, %s, %s, %s)
+            ON CONFLICT (mode, merchant_id, code_key, reported_on) DO UPDATE
+              SET worked_count = r.worked_count + EXCLUDED.worked_count,
+                  failed_count = r.failed_count + EXCLUDED.failed_count
+            """,
+            (mode, merchant_id, code_key, reported_on, int(worked), int(not worked)),
+        )
+
 
 class MemoryRepository:
     def __init__(
@@ -110,6 +177,7 @@ class MemoryRepository:
         self.merchants = merchants
         self.aliases = aliases
         self.coupons = coupons
+        self.reports: list[tuple[str, int, str, date, bool]] = []
 
     def active_snapshot(self, mode: str) -> SnapshotInfo | None:
         if self.snapshot and self.snapshot.mode == mode:
@@ -125,6 +193,26 @@ class MemoryRepository:
     def coupons_for_merchant(self, snapshot_id: int, merchant_id: int) -> list[CouponRecord]:
         del snapshot_id
         return self.coupons.get(merchant_id, [])
+
+    def coupon_for_code(
+        self, snapshot_id: int, merchant_id: int, code_key: str
+    ) -> CouponRecord | None:
+        del snapshot_id
+        return next(
+            (record for record in self.coupons.get(merchant_id, []) if record.code_key == code_key),
+            None,
+        )
+
+    def record_coupon_report(
+        self,
+        *,
+        mode: str,
+        merchant_id: int,
+        code_key: str,
+        reported_on: date,
+        worked: bool,
+    ) -> None:
+        self.reports.append((mode, merchant_id, code_key, reported_on, worked))
 
 
 def today_utc() -> date:

@@ -12,9 +12,10 @@ from starlette.routing import BaseRoute, Mount, Route
 from .agent_setup import agent_setup_prompt
 from .config import Settings
 from .db import connect
-from .domain import FindCouponsInput
+from .domain import FindCouponsInput, ReportResultInput
 from .mcp_server import build_mcp
 from .policy import PolicyError, load_active_snapshot_policies, load_policies
+from .reports import report_backend_unavailable, report_no_active_snapshot, report_result
 from .repository import PostgresRepository
 from .service import find_coupons
 from .telemetry import Timer, analytics_summary, record_coupon_query, record_coupon_query_error
@@ -178,6 +179,31 @@ def run_lookup(settings: Settings, payload: dict[str, Any]) -> dict[str, Any]:
         snapshot_id=snapshot_id,
         duration_ms=round(timer.ms()),
     )
+    return output.model_dump(mode="json")
+
+
+def run_report(settings: Settings, payload: dict[str, Any]) -> dict[str, Any]:
+    args = ReportResultInput.model_validate(payload)
+    try:
+        with connect(settings.serving_database_url) as read_conn:
+            read_repo = PostgresRepository(read_conn)
+            snapshot = read_repo.active_snapshot(settings.data_mode)
+            if snapshot is None:
+                output = report_no_active_snapshot()
+                return output.model_dump(mode="json")
+            policies = _load_runtime_policies(settings, read_conn, snapshot.id)
+            with connect(settings.analytics_database_url or settings.database_url) as write_conn:
+                output = report_result(
+                    args=args,
+                    read_repo=read_repo,
+                    write_repo=PostgresRepository(write_conn),
+                    policies=policies,
+                    data_mode=settings.data_mode,
+                    as_of=date.today(),
+                    max_age_days=settings.max_age_days,
+                )
+    except Exception:  # noqa: BLE001 - report_result returns a safe typed failure.
+        output = report_backend_unavailable()
     return output.model_dump(mode="json")
 
 

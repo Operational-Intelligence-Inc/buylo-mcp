@@ -52,6 +52,11 @@ export default function PrivacyPage() {
           your name, email address or IP address.
         </p>
         <p>
+          If your AI assistant reports whether a specific code worked or failed after you tried it,
+          we store only a daily aggregate count for that known code and store. We do not store order
+          details, prices, cart contents, account information or free-form checkout notes.
+        </p>
+        <p>
           Separately, server logs record the IP address and user agent each request came from, the
           time and the page or address requested. Our hosting provider currently keeps these logs
           for up to 30 days.
@@ -141,8 +146,9 @@ export default function PrivacyPage() {
         <p>
           The Company may keep track of the pages our users visit within the website, and which
           stores are most often requested through the Service, to determine which features and
-          stores are most popular. This data is used to improve the Service, for example by adding
-          codes for stores people ask about.
+          stores are most popular. We may also review aggregate worked/failed coupon reports. This
+          data is used to improve the Service, for example by adding codes for stores people ask
+          about.
         </p>
       </LegalSection>
 

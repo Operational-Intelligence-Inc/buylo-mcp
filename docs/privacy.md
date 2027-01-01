@@ -22,6 +22,12 @@ It does not store prompts, IP addresses, user or conversation IDs, coupon codes,
 offer descriptions or full tool results. The requested store is saved as the
 assistant sent it, so it can contain whatever text the assistant put there.
 
+When an assistant calls `report_result`, the server only accepts a known code for
+a covered merchant and increments daily aggregate worked/failed counts in
+`coupon_report_daily`. It stores the merchant, normalized code key, date and
+aggregate counts. It does not store reporter identity, prompts, order details,
+prices, carts or free-form feedback, and reports do not affect ranking yet.
+
 The code does not delete analytics rows automatically.
 
 Operators can read aggregate analytics with `savings analytics` or the protected

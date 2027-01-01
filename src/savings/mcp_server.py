@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from typing import Any
+from typing import Any, Literal
 
 from .config import Settings
 
@@ -55,6 +55,39 @@ def build_mcp(settings: Settings) -> Any:
                 "product_category": product_category,
                 "country": country,
                 "limit": limit,
+            },
+        )
+
+    @mcp.tool(
+        name="report_result",
+        title="Report coupon checkout result",
+        description=(
+            "Report whether a coupon code worked or failed at checkout after the user has "
+            "actually tried it. Only send the merchant, the coupon code and outcome. Do not "
+            "include order details, personal information or guesses. Reports are aggregated "
+            "and do not currently affect coupon ranking."
+        ),
+        annotations=ToolAnnotations(
+            read_only_hint=False,
+            destructive_hint=False,
+            idempotent_hint=False,
+            open_world_hint=False,
+        ),
+        structured_output=True,
+    )
+    def report_result_tool(
+        merchant: str,
+        code: str,
+        outcome: Literal["worked", "failed"],
+    ) -> dict[str, Any]:
+        from .web import run_report
+
+        return run_report(
+            settings,
+            {
+                "merchant": merchant,
+                "code": code,
+                "outcome": outcome,
             },
         )
 

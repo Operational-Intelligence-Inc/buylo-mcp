@@ -38,12 +38,15 @@ export default function TermsPage() {
           BuyLo is a Model Context Protocol (MCP) server that gives AI assistants, such as Claude,
           ChatGPT and Cursor, access to promo codes and coupons for online stores. When you ask an
           assistant connected to BuyLo for a discount, it can look up recently seen codes for that
-          store.
+          store. If you later tell your assistant whether a code worked or failed, the assistant
+          may report that checkout outcome to BuyLo as aggregate feedback.
         </p>
         <p>
           Coupon codes are created and controlled by the stores that issue them, not by the
           Company. We rank codes mainly by how recently they were seen and how many sources listed
-          them. We do not check whether codes work, and we do not guarantee that any code is valid, will apply to your order, or will produce a particular saving. Stores
+          them. User reports are aggregate feedback and do not currently control ranking. We do not
+          check whether codes work, and we do not guarantee that any code is valid, will apply to
+          your order, or will produce a particular saving. Stores
           can change or withdraw a code at any time. Prices, discounts and order totals shown on
           the Site are examples.
         </p>

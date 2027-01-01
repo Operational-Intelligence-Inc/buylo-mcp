@@ -15,9 +15,10 @@ npx @modelcontextprotocol/inspector
 Connect the Inspector to `http://127.0.0.1:8000/mcp`. Verify:
 
 - app name: `AI Savings - Coupon Lookup`
-- exactly one tool: `find_coupons`
+- tools: `find_coupons` and `report_result`
 - malformed arguments fail schema validation
 - fixture calls return `DEMO ONLY` in the notice
+- `report_result` only records aggregate feedback for known served codes
 
 ## Remote Hosts
 

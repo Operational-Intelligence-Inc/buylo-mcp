@@ -47,13 +47,19 @@ Or add the hosted server yourself:
 | Cursor | Add `"buylo": {"url": "https://mcp.getbuylo.com/mcp"}` under `mcpServers` in `~/.cursor/mcp.json` |
 | Claude, ChatGPT, Gemini, Grok | Follow the [install guide](https://www.getbuylo.com/#install) |
 
-Then ask for a code while you shop, for example: *"Any promo codes for nike.com?"*
-Use the store's domain for now: the hosted service doesn't reliably find stores by
-name yet ([#21](https://github.com/Operational-Intelligence-Inc/buylo-mcp/issues/21)).
+Then ask for a code while you shop, for example: *"Any promo codes for Nike?"*
+Store names and domains are both supported for covered merchants.
 
 ## How it works
 
-BuyLo exposes one read-only tool, `find_coupons`:
+BuyLo currently exposes two MCP tools:
+
+| Tool | Purpose |
+| --- | --- |
+| `find_coupons` | Read-only lookup for previously observed coupon codes |
+| `report_result` | Aggregated worked/failed feedback after a user tries a known served code |
+
+`find_coupons` accepts:
 
 | Argument | Required | Description |
 | --- | --- | --- |
@@ -67,6 +73,9 @@ BuyLo exposes one read-only tool, `find_coupons`:
   than 90 days are dropped. No code is guaranteed to work.
 - **Readable ranking.** Newer codes and codes seen by more sources rank higher. See [`ranking.py`](src/savings/ranking.py).
 - **Explicit policy.** Only sources and merchants allowed by policy are served.
+- **Aggregate feedback.** `report_result` stores only daily worked/failed counts
+  for known served codes. It does not store order details, users, conversations or
+  free-form text, and it does not affect ranking yet.
 
 ## Self-host
 
@@ -87,7 +96,9 @@ uv run python -m savings.cli serve
 
 The MCP endpoint is now at `http://127.0.0.1:8000/mcp`. To try it, run the MCP
 Inspector in another terminal, connect to that URL with the Streamable HTTP
-transport, and call `find_coupons` with `["Example Shoes"]`:
+transport, and call `find_coupons` with `["Example Shoes"]`. You can also call
+`report_result` with `{"merchant":"Example Shoes","code":"DEMO20","outcome":"worked"}`
+to verify aggregate fixture feedback:
 
 ```sh
 npx @modelcontextprotocol/inspector
@@ -146,16 +157,17 @@ After a redeploy, approved data can be served in two ways:
 
 ## Privacy and analytics
 
-Each tool call records limited product analytics in the server's own PostgreSQL
-database. This is on by default; set `ANALYTICS_ENABLED=false` to turn it off. A
-self-hosted server sends none of it to us.
+Tool calls record limited product analytics in the server's own PostgreSQL
+database. This is on by default; set `ANALYTICS_ENABLED=false` to turn lookup
+analytics off. A self-hosted server sends none of it to us.
 
 | Stored in analytics | Not stored in analytics |
 | --- | --- |
 | Time, status, data mode, snapshot ID | Prompts |
 | Requested store (sanitized), matched store name and domain | IP addresses, user IDs, conversation IDs |
-| Product category and country, if provided | Coupon codes and offer descriptions |
+| Product category and country, if provided | Coupon codes returned by lookups and offer descriptions |
 | Match reason and offer counts | Full tool results |
+| Daily aggregate worked/failed counts for reported known codes | Individual report rows, order details or free-form feedback |
 
 Set `ANALYTICS_DATABASE_URL` to a writer connection if the server uses a
 read-only database role. If it is unset, it defaults to `DATABASE_URL`.

@@ -11,15 +11,16 @@
 - [x] Ruff check passes.
 - [x] Ruff format check passes.
 - [x] Mypy passes.
-- [x] MCP SDK client lists exactly one tool over Streamable HTTP locally.
-- [x] MCP SDK client call returns fixture warning and typed output.
-- [ ] MCP Inspector lists exactly one tool.
+- [x] MCP SDK client lists `find_coupons` and `report_result` over Streamable HTTP locally.
+- [x] MCP SDK client `find_coupons` call returns fixture warning and typed output.
+- [x] MCP SDK client `report_result` call records a known fixture code and refuses an unknown code.
+- [ ] MCP Inspector lists both tools.
 - [ ] MCP Inspector call returns fixture warning and typed output.
 
 ## Current Blockers
 
-- Local Docker daemon returned a 500 while resolving `postgres:16-alpine`.
-  E2E was completed with Homebrew PostgreSQL 16 on `127.0.0.1:5432` instead.
+- MCP Inspector manual verification is still unchecked. Local SDK transport
+  verification passed against Docker Compose Postgres on `127.0.0.1:54329`.
 
 ## Not Yet Cleared
 
