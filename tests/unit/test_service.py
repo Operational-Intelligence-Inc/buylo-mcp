@@ -20,10 +20,13 @@ def _repo() -> MemoryRepository:
             "example-shoes.test": (1, "Example Shoes"),
             "example-outdoor.test": (2, "Example Outdoor"),
             "bestbuy.com": (3, "Best Buy"),
+            "nike.com": (4, "Nike"),
+            "nike.com.br": (5, "nike.com.br"),
         },
         aliases={
             "example shoes": [("example-shoes.test", "Example Shoes")],
             "bestbuy": [("bestbuy.com", "Best Buy")],
+            "nike": [("nike.com", "Nike"), ("nike.com.br", "nike.com.br")],
             "example": [
                 ("example-outdoor.test", "Example Outdoor"),
                 ("example-shoes.test", "Example Shoes"),
@@ -65,6 +68,30 @@ def _repo() -> MemoryRepository:
                     last_seen=date(2026, 12, 20),
                 )
             ],
+            4: [
+                CouponRecord(
+                    merchant_domain="nike.com",
+                    merchant_name="Nike",
+                    homepage_url=None,
+                    code="NIKE10",
+                    code_key="NIKE10",
+                    description="10% off footwear",
+                    source_ids=["demo_source"],
+                    last_seen=date(2026, 12, 20),
+                )
+            ],
+            5: [
+                CouponRecord(
+                    merchant_domain="nike.com.br",
+                    merchant_name="nike.com.br",
+                    homepage_url=None,
+                    code="BR10",
+                    code_key="BR10",
+                    description="Brazil coupon",
+                    source_ids=["demo_source"],
+                    last_seen=date(2026, 12, 20),
+                )
+            ],
         },
     )
 
@@ -80,6 +107,24 @@ def _policies():
         domain="bestbuy.com",
         name="Best Buy",
         homepage_url="https://bestbuy.com",
+        status="approved",
+        categories=("physical goods",),
+        regions=("unknown",),
+        review_reference="unit test",
+    )
+    policies.merchants["nike.com"] = MerchantRule(
+        domain="nike.com",
+        name="Nike",
+        homepage_url="https://nike.com",
+        status="approved",
+        categories=("physical goods",),
+        regions=("unknown",),
+        review_reference="unit test",
+    )
+    policies.merchants["nike.com.br"] = MerchantRule(
+        domain="nike.com.br",
+        name="nike.com.br",
+        homepage_url="https://nike.com.br",
         status="approved",
         categories=("physical goods",),
         regions=("unknown",),
@@ -155,3 +200,21 @@ def test_compact_alias_resolves_spaced_store_name() -> None:
     assert result.merchants[0].resolution == "matched"
     assert result.merchants[0].domain == "bestbuy.com"
     assert result.merchants[0].offers[0].code == "BBY10"
+
+
+def test_curated_alias_prefers_canonical_domain_over_ambiguous_generated_alias() -> None:
+    result = find_coupons(
+        args=FindCouponsInput(merchants=["Nike"]),
+        repo=_repo(),
+        policies=_policies(),
+        data_mode="fixture",
+        as_of=date(2026, 12, 23),
+        fresh_days=30,
+        max_age_days=90,
+        default_limit=5,
+    )
+
+    assert result.status == "ok"
+    assert result.merchants[0].resolution == "matched"
+    assert result.merchants[0].domain == "nike.com"
+    assert result.merchants[0].offers[0].code == "NIKE10"

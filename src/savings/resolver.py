@@ -3,7 +3,13 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import Any
 
-from .normalize import NormalizationError, compact_alias, normalize_alias, normalize_domain
+from .normalize import (
+    NormalizationError,
+    canonical_domain_for_alias,
+    compact_alias,
+    normalize_alias,
+    normalize_domain,
+)
 from .policy import Policies
 from .repository import Repository
 
@@ -55,23 +61,24 @@ def resolve_merchant(
             requested=requested, resolution="not_found", reason="merchant_not_found"
         )
 
-    aliases = _candidate_aliases(alias)
-    matches = _dedupe_matches(
-        (domain, name)
-        for candidate in aliases
-        for domain, name in repo.aliases_for(candidate)
-        if policies.merchant_allowed(domain)
-    )
-    if not matches:
-        approved: list[tuple[str, str]] = []
-        for candidate in aliases:
-            policy_domains = policies.aliases.get(candidate, ())
-            approved.extend(
-                (domain, policies.merchants[domain].name)
-                for domain in policy_domains
-                if policies.merchant_allowed(domain)
+    canonical = canonical_domain_for_alias(alias)
+    if canonical and policies.merchant_allowed(canonical):
+        merchant = repo.merchant_by_domain(canonical)
+        if merchant:
+            merchant_id, name = merchant
+            return ResolvedMerchant(
+                requested=requested,
+                resolution="matched",
+                merchant_id=merchant_id,
+                domain=canonical,
+                name=name,
             )
-        matches = _dedupe_matches(approved)
+
+    matches: list[tuple[str, str]] = []
+    for candidate in _candidate_aliases(alias):
+        matches = _matches_for_alias(repo=repo, policies=policies, alias=candidate)
+        if matches:
+            break
     if len(matches) > 1:
         return ResolvedMerchant(
             requested=requested,
@@ -97,6 +104,23 @@ def resolve_merchant(
         merchant_id=merchant_id,
         domain=domain,
         name=name,
+    )
+
+
+def _matches_for_alias(
+    *, repo: Repository, policies: Policies, alias: str
+) -> list[tuple[str, str]]:
+    matches = _dedupe_matches(
+        (domain, name)
+        for domain, name in repo.aliases_for(alias)
+        if policies.merchant_allowed(domain)
+    )
+    if matches:
+        return matches
+    return _dedupe_matches(
+        (domain, policies.merchants[domain].name)
+        for domain in policies.aliases.get(alias, ())
+        if policies.merchant_allowed(domain)
     )
 
 

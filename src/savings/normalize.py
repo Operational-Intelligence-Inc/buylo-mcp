@@ -80,6 +80,10 @@ def display_name_for_domain(domain: str) -> str:
     return _CURATED_DISPLAY_NAMES.get(domain, domain)
 
 
+def canonical_domain_for_alias(alias: str) -> str | None:
+    return _CURATED_CANONICAL_ALIASES.get(alias)
+
+
 def normalize_code(value: str) -> tuple[str, str]:
     code = value.strip()
     if not code or len(code) > 128:
@@ -114,4 +118,11 @@ _CURATED_DISPLAY_NAMES = {
     "bestbuy.com": "Best Buy",
     "nike.com": "Nike",
     "target.com": "Target",
+}
+
+_CURATED_CANONICAL_ALIASES = {
+    "best buy": "bestbuy.com",
+    "bestbuy": "bestbuy.com",
+    "nike": "nike.com",
+    "target": "target.com",
 }
