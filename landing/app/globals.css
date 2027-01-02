@@ -75,6 +75,10 @@
   --tw-prose-quotes: var(--foreground);
   --tw-prose-quote-borders: var(--primary);
 }
+/* Keep headings clear of the sticky site header when jumped to. */
+.prose-buylo :where(h2, h3) {
+  scroll-margin-top: 8rem;
+}
 .prose-buylo :where(h2) {
   font-weight: 800;
   letter-spacing: -0.025em;
