@@ -4,9 +4,11 @@ import { formatDate } from 'v0-cms/react'
 import { type Author, AuthorBio, AuthorByline } from '@/components/blog/author-bio'
 import { PostBody } from '@/components/blog/post-body'
 import { PostCta } from '@/components/blog/post-cta'
+import { TableOfContents } from '@/components/blog/table-of-contents'
 import { SiteFooter } from '@/components/landing/site-footer'
 import { SiteHeader } from '@/components/landing/site-header'
 import { cms, getPublishedPosts } from '@/lib/cms'
+import { parsePost } from '@/lib/post-content'
 import { pageMetadata, SITE_URL } from '@/lib/seo'
 
 export const dynamicParams = false
@@ -54,6 +56,8 @@ export default async function PostPage({ params }: PostPageProps) {
   const post = await getPost((await params).slug)
   if (!post) notFound()
   const author = await getAuthor(post.data.author)
+
+  const { segments, headings } = parsePost(post.body)
 
   const postUrl = `${SITE_URL}/blog/${post.slug}`
   const organizationId = `${SITE_URL}/#organization`
@@ -135,11 +139,21 @@ export default async function PostPage({ params }: PostPageProps) {
             </div>
           </header>
 
-          <PostCta />
+          <div className="lg:grid lg:grid-cols-[minmax(0,42rem)_minmax(0,1fr)] lg:gap-x-16">
+            <div className="flex min-w-0 flex-col gap-12">
+              <PostCta />
 
-          <PostBody markdown={post.body} />
+              <PostBody segments={segments} />
 
-          {author && <AuthorBio author={author} />}
+              {author && <AuthorBio author={author} />}
+            </div>
+
+            {headings.length > 1 && (
+              <div className="ml-auto hidden w-full max-w-xs lg:block">
+                <TableOfContents headings={headings} />
+              </div>
+            )}
+          </div>
         </article>
       </main>
       <SiteFooter />
